@@ -49,6 +49,8 @@ export interface TrackerLive {
   id: string;
   title: string;
   liveDate: string;
+  /** A consignment live: its tables show the consignment fee. */
+  isConsignment: boolean;
 }
 export interface TrackerSale {
   id: string;
@@ -279,7 +281,7 @@ export async function loadTrackerData(ownerId: string): Promise<TrackerData> {
     buyerId: (c.buyer_id as string | null | undefined) ?? null,
     address: addressLine(c as { street: string | null; barangay: string | null; province_city: string | null; zip: string | null }),
   }));
-  const lives: TrackerLive[] = liveRows.map((l) => ({ id: l.id, title: l.title, liveDate: l.live_date }));
+  const lives: TrackerLive[] = liveRows.map((l) => ({ id: l.id, title: l.title, liveDate: l.live_date, isConsignment: (l as Record<string, unknown>).is_consignment === true }));
   // Pictures of the catalog cards the sales were picked from (best-effort: a card without a picture just has none).
   const imageByCatalogId = new Map<string, string>();
   const catalogIds = [...new Set(saleRows.map((r) => r.catalog_card_id as string | null | undefined).filter((id): id is string => Boolean(id)))];

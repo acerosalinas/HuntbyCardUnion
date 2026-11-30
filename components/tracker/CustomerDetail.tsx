@@ -43,6 +43,7 @@ import type {
   TrackerSettings,
   TrackerShipment,
 } from "@/lib/tracker/data";
+import { LiveFooter } from "@/components/tracker/LiveFooter";
 import { cn, extractErrorMessage, formatCurrency } from "@/lib/utils";
 
 function todayLocal(): string {
@@ -768,6 +769,7 @@ export function CustomerDetail({ customer, totals, lives, sales, payments, shipm
                       );
                     })}
                   </ul>
+                  <LiveFooter cards={cards.map((x) => ({ amount: x.amount, paid: paidOf(x.id) }))} consignment={live.isConsignment} />
                 </div>
               );
             })}
@@ -800,6 +802,7 @@ export function CustomerDetail({ customer, totals, lives, sales, payments, shipm
                     <ShippedRow key={c.id} s={c} />
                   ))}
                 </ul>
+                <LiveFooter cards={cards.map((x) => ({ amount: x.amount, paid: paidOf(x.id) }))} consignment={live.isConsignment} />
               </div>
             ))}
           </div>
