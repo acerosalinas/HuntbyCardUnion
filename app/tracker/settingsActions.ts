@@ -1,5 +1,6 @@
 "use server";
 
+import { linkableAdmins } from "@/lib/tracker/linkableAdmins";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireTrackerAdmin } from "@/lib/tracker/auth";
@@ -32,7 +33,7 @@ export async function saveSettings(input: {
   paymentInstructions: string;
   showAddressOnInvoice: boolean;
   strictPayments?: boolean;
-  ownerLabels: { code: string; name: string; active?: boolean }[];
+  ownerLabels: { code: string; name: string; active?: boolean; adminId?: string | null }[];
   gcashQrUrl: string | null;
   maribankQrUrl: string | null;
 }) {
@@ -47,13 +48,21 @@ export async function saveSettings(input: {
       gcashQrUrl: z.string().max(500).nullable(),
       maribankQrUrl: z.string().max(500).nullable(),
       ownerLabels: z
-        .array(z.object({ code: text(8).min(1, "Each owner needs a short code."), name: text(40).min(1, "Each owner needs a name."), active: z.boolean().optional() }))
+        .array(z.object({ code: text(8).min(1, "Each owner needs a short code."), name: text(40).min(1, "Each owner needs a name."), active: z.boolean().optional(), adminId: z.string().uuid().nullable().optional() }))
         .min(1, "Keep at least one owner.")
         .max(6),
     }),
     input,
   );
-  const ownerLabels = v.ownerLabels.map((l) => ({ code: normalizeOwnerTag(l.code) as string, name: l.name, active: l.active !== false }));
+  const ownerLabels = v.ownerLabels.map((l) => ({ code: normalizeOwnerTag(l.code) as string, name: l.name, active: l.active !== false, adminId: l.adminId ?? null }));
+  const linked = ownerLabels.map((l) => l.adminId).filter((id): id is string => Boolean(id));
+  if (linked.length > 0) {
+    if (admin.role !== "SUPER_ADMIN") throw new Error("Only a Super Admin can link an owner to an admin account.");
+    if (new Set(linked).size !== linked.length) throw new Error("Each admin can be linked to one owner only.");
+    const valid = new Set((await linkableAdmins(admin.id)).map((a) => a.id));
+    // An account that was removed since it was linked is simply unlinked, so settings can still be saved.
+    for (const l of ownerLabels) if (l.adminId && !valid.has(l.adminId)) l.adminId = null;
+  }
   if (new Set(ownerLabels.map((l) => l.code)).size !== ownerLabels.length) throw new Error("Owner codes must be different from each other.");
   const row = {
     owner_id: admin.id,

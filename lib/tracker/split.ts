@@ -5,6 +5,8 @@ export interface OwnerLabel {
   name: string;
   /** Shown in the Dashboard graphs / progress bars. Missing = active, so owners saved before this existed keep working. */
   active?: boolean;
+  /** An admin account allowed to see just this owner's sales in this tracker (read-only), or missing. */
+  adminId?: string | null;
 }
 
 export const DEFAULT_OWNER_LABELS: OwnerLabel[] = [

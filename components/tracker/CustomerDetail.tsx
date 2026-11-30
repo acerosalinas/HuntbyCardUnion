@@ -3,7 +3,7 @@
 import { BuyerName } from "@/components/admin/BuyerName";
 import Link from "next/link";
 import { FormEvent, useMemo, useState, useTransition } from "react";
-import { ArrowLeft, CalendarClock, ClipboardCopy, Package, Trash2, Truck, Undo2, Wallet } from "lucide-react";
+import { ArrowLeft, CalendarClock, ClipboardCopy, Package, Pencil, Trash2, Truck, Undo2, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
@@ -17,7 +17,7 @@ import { ownerColor } from "@/lib/tracker/ownerColors";
 import { evaluatePlan } from "@/lib/tracker/installments";
 import { PlanDialog } from "@/components/tracker/PlanDialog";
 import { Select } from "@/components/ui/Select";
-import { deleteCustomer, findBuyers, linkCustomerBuyer, saveCustomer } from "@/app/tracker/customerActions";
+import { deleteCustomer, findBuyers, linkCustomerBuyer, renameCustomer, saveCustomer } from "@/app/tracker/customerActions";
 import { deletePayment, recordPayment, recordPayments, setPaymentLive, markCardUnpaid } from "@/app/tracker/paymentActions";
 import { deleteSale, setSalesDistributed, setSalesForShipping } from "@/app/tracker/salesActions";
 import { undoShipment } from "@/app/tracker/shippingActions";
@@ -84,6 +84,8 @@ export function CustomerDetail({ customer, totals, lives, sales, payments, shipm
   // Copied invoices leave the shipping fee out unless this is switched on.
   const [includeShipping, setIncludeShipping] = useState(false);
 
+  const [renaming, setRenaming] = useState(false);
+  const [newName, setNewName] = useState(customer.name);
   const run = (fn: () => Promise<void>) => {
     setError(null);
     startTransition(async () => {
@@ -282,7 +284,12 @@ export function CustomerDetail({ customer, totals, lives, sales, payments, shipm
 
   // One table per live (oldest first), for both the pending and the shipped lists.
   const livesAsc = [...lives].sort((x, y) => x.liveDate.localeCompare(y.liveDate));
-  const pendingByLive = livesAsc.map((l) => ({ live: l, cards: pendingCards.filter((x) => x.liveId === l.id) })).filter((g) => g.cards.length > 0);
+  // Invoices still owing come first, newest live to oldest; fully paid ones go to the end (also newest to oldest).
+  const leftInLive = (cards: TrackerSale[]) => round2(cards.reduce((n, x) => n + x.amount - paidOf(x.id), 0));
+  const pendingByLive = livesAsc
+    .map((l) => ({ live: l, cards: pendingCards.filter((x) => x.liveId === l.id) }))
+    .filter((g) => g.cards.length > 0)
+    .sort((x, y) => Number(leftInLive(x.cards) <= 0) - Number(leftInLive(y.cards) <= 0) || y.live.liveDate.localeCompare(x.live.liveDate));
   const shippedByLive = livesAsc.map((l) => ({ live: l, cards: shippedCards.filter((x) => x.liveId === l.id) })).filter((g) => g.cards.length > 0);
 
   // ---- Pay a card in parts ----
@@ -448,7 +455,30 @@ export function CustomerDetail({ customer, totals, lives, sales, payments, shipm
           <Link href="/tracker/customers" aria-label="Back to customers" className="rounded-full p-1.5 text-foreground-muted hover:bg-foreground/10">
             <ArrowLeft size={18} />
           </Link>
-          <h2 className="text-xl font-bold">{customer.name}</h2>
+          {renaming ? (
+            <form
+              className="flex items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                run(async () => {
+                  const r = await renameCustomer(customer.id, newName);
+                  if (r.error) throw new Error(r.error);
+                  setRenaming(false);
+                });
+              }}
+            >
+              <input aria-label="Customer name" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={120} autoFocus className="rounded-lg border border-card-border bg-background px-2 py-1 text-lg font-bold" />
+              <Button type="submit" variant="gold" className="px-3 py-1.5" disabled={pending || newName.trim() === "" || newName.trim() === customer.name}>Save</Button>
+              <Button type="button" variant="outline" className="px-3 py-1.5" onClick={() => setRenaming(false)}>Cancel</Button>
+            </form>
+          ) : (
+            <>
+              <h2 className="text-xl font-bold">{customer.name}</h2>
+              <button type="button" aria-label="Rename customer" title="Rename customer" onClick={() => { setNewName(customer.name); setRenaming(true); }} className="rounded-full p-1.5 text-foreground-muted hover:bg-foreground/10">
+                <Pencil size={14} />
+              </button>
+            </>
+          )}
           {customer.islandGroup && <Badge tone="neutral">{ISLAND_GROUP_LABELS[customer.islandGroup]}</Badge>}
           {totals.prepaidShippingCredit > 0 && <Badge tone="gold">{formatCurrency(totals.prepaidShippingCredit)} shipping prepaid</Badge>}
         </div>

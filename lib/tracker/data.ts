@@ -145,6 +145,7 @@ export function parseOwnerLabels(raw: unknown): OwnerLabel[] {
       code: normalizeOwnerTag((x as { code?: string })?.code) ?? "",
       name: String((x as { name?: string })?.name ?? "").trim(),
       active: (x as { active?: boolean })?.active !== false,
+      adminId: typeof (x as { adminId?: unknown })?.adminId === "string" ? ((x as { adminId: string }).adminId || null) : null,
     }))
     .filter((l) => l.code !== "" && l.name !== "");
   return labels.length > 0 ? labels : NEW_ACCOUNT_OWNER_LABELS;

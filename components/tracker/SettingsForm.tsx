@@ -9,7 +9,7 @@ import { cn, extractErrorMessage } from "@/lib/utils";
 
 const label = "mb-1 block text-xs font-medium uppercase tracking-wide text-foreground-muted";
 
-export function SettingsForm({ settings }: { settings: TrackerSettings }) {
+export function SettingsForm({ settings, admins = [] }: { settings: TrackerSettings; admins?: { id: string; email: string }[] }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -60,7 +60,7 @@ export function SettingsForm({ settings }: { settings: TrackerSettings }) {
           strictPayments: strict,
           gcashQrUrl: gcashQr,
           maribankQrUrl: maribankQr,
-          ownerLabels: owners.map((o) => ({ code: o.code.trim(), name: o.name.trim(), active: o.active !== false })).filter((o) => o.code || o.name),
+          ownerLabels: owners.map((o) => ({ code: o.code.trim(), name: o.name.trim(), active: o.active !== false, adminId: o.adminId ?? null })).filter((o) => o.code || o.name),
         });
         setSaved(true);
       } catch (err) {
@@ -140,7 +140,7 @@ export function SettingsForm({ settings }: { settings: TrackerSettings }) {
       <div>
         <label className={label}>Card owners</label>
         <p className="mb-2 text-xs text-foreground-muted">
-          Tag each card with a short code while you sell (e.g. A for AC, S for Shane). The Dashboard splits every live&apos;s expected and actual totals by owner. Switch an owner to Inactive (red) to hide them from the graphs and progress bars - their cards still count in the totals.
+          Tag each card with a short code while you sell (e.g. A for AC, S for Shane). The Dashboard splits every live&apos;s expected and actual totals by owner. Switch an owner to Inactive (red) to hide them from the graphs and progress bars - their cards still count in the totals.{admins.length > 0 && " Link an owner to an admin account and that admin gets a read-only My Live Sales tab showing only that owner's cards and whether they're paid - never the other owners' sales."}
         </p>
         <div className="space-y-2">
           {owners.map((o, i) => (
@@ -186,6 +186,22 @@ export function SettingsForm({ settings }: { settings: TrackerSettings }) {
                   {o.active !== false ? "Active" : "Inactive"}
                 </span>
               </button>
+              {admins.length > 0 && (
+                <select
+                  aria-label={`Admin account that can view ${o.name || "this owner"}'s sales`}
+                  title="This admin can view (read-only) only this owner's sales and whether they are paid"
+                  value={o.adminId ?? ""}
+                  onChange={(e) => setOwners(owners.map((x, j) => (j === i ? { ...x, adminId: e.target.value || null } : x)))}
+                  className="max-w-44 rounded-lg border border-card-border bg-background px-2 py-2 text-xs"
+                >
+                  <option value="">No account linked</option>
+                  {admins.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.email}
+                    </option>
+                  ))}
+                </select>
+              )}
               <Button type="button" variant="outline" className="px-3" disabled={owners.length <= 1} onClick={() => setOwners(owners.filter((_, j) => j !== i))}>
                 Remove
               </Button>

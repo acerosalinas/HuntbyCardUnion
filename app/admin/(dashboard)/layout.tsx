@@ -1,4 +1,5 @@
 import { AdminTabs } from "@/components/admin/AdminTabs";
+import { trackersSharedWith } from "@/lib/tracker/sharedData";
 import { AdminViewSwitch } from "@/components/admin/AdminViewSwitch";
 import { MetricCards } from "@/components/admin/MetricCards";
 import { PriceReviewBanner } from "@/components/admin/PriceReviewBanner";
@@ -49,6 +50,7 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
     supabase.from("seller_profiles").select("price_reviewed_at").eq("admin_id", admin.id).maybeSingle(),
   ]);
 
+  const sharedWithMe = (await trackersSharedWith(admin.id)).length > 0;
   const showPriceReviewBanner = !sellerProfile || isPriceReviewStale(sellerProfile.price_reviewed_at as string);
 
   const soldClaims = (claims ?? []).filter((c) => c.status === "SOLD");
@@ -77,7 +79,7 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
       <MetricCards metrics={metrics} />
       {showPriceReviewBanner && <PriceReviewBanner hasProfile={!!sellerProfile} />}
       <div className="mt-4 sm:mt-6">
-        <AdminTabs isSuperAdmin={isSuper} showTracker={canUseTracker(admin)} />
+        <AdminTabs isSuperAdmin={isSuper} showTracker={canUseTracker(admin)} showSharedSales={sharedWithMe} />
         {children}
       </div>
     </div>

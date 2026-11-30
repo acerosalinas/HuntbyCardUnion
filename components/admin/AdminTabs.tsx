@@ -14,10 +14,11 @@ interface Tab {
 }
 
 /** Most-used first: money and orders, then stock, then the occasional ones, then account settings. */
-function buildTabs(isSuperAdmin: boolean, showTracker: boolean): Tab[] {
+function buildTabs(isSuperAdmin: boolean, showTracker: boolean, showSharedSales: boolean): Tab[] {
   return [
     { href: "/admin", label: "Pending Payments" },
     ...(showTracker ? [{ href: "/tracker", label: "Live Tracker" }] : []),
+    ...(showSharedSales ? [{ href: "/admin/my-live-sales", label: "My Live Sales" }] : []),
     { href: "/admin/inventory", label: "Inventory Manager" },
     { href: "/admin/offers", label: "Incoming Offers" },
     { href: "/admin/logs", label: "Sales Log" },
@@ -29,12 +30,12 @@ function buildTabs(isSuperAdmin: boolean, showTracker: boolean): Tab[] {
   ];
 }
 
-export function AdminTabs({ isSuperAdmin, showTracker = false }: { isSuperAdmin: boolean; showTracker?: boolean }) {
+export function AdminTabs({ isSuperAdmin, showTracker = false, showSharedSales = false }: { isSuperAdmin: boolean; showTracker?: boolean; showSharedSales?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const navRef = useRef<HTMLElement>(null);
 
-  const tabs = buildTabs(isSuperAdmin, showTracker);
+  const tabs = buildTabs(isSuperAdmin, showTracker, showSharedSales);
 
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : Boolean(pathname?.startsWith(href)));
   const current = tabs.find((tab) => isActive(tab.href));

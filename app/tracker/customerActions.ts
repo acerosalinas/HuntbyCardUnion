@@ -56,6 +56,20 @@ export async function saveCustomer(id: string, input: CustomerInput) {
   refresh();
 }
 
+/** Renames just the customer (address and everything else stay). Refusals come back as { error }. */
+export async function renameCustomer(id: string, name: string): Promise<{ error?: string }> {
+  try {
+    const admin = await requireTrackerAdmin();
+    const v = parse(z.object({ name: text(120).min(1, "Enter the customer's name.") }), { name });
+    const { error } = await createAdminClient().from("tracker_customers").update({ name: v.name }).eq("id", id).eq("owner_id", admin.id);
+    if (error) return { error: error.code === "23505" ? "You already have a customer with that name." : error.message };
+    refresh();
+    return {};
+  } catch (err) {
+    return { error: err instanceof Error && err.message ? err.message : "Couldn't rename the customer." };
+  }
+}
+
 /** Search for the "link this customer to an account" box: by @handle, or by the sub username this admin gave an account. */
 export async function findBuyers(query: string): Promise<{ id: string; handle: string; fullName: string; alias: string | null }[]> {
   const admin = await requireTrackerAdmin();
