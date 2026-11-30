@@ -70,8 +70,9 @@ export function SettingsForm({ settings, admins = [] }: { settings: TrackerSetti
   };
 
   return (
-    <form onSubmit={submit} className="max-w-xl space-y-5 rounded-2xl border border-card-border bg-card p-5">
+    <form onSubmit={submit} className="grid gap-x-8 gap-y-5 rounded-2xl border border-card-border bg-card p-5 lg:grid-cols-2">
       <h1 className="sr-only">Tracker settings</h1>
+      <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className={label}>Luzon shipping fee</label>
@@ -137,6 +138,8 @@ export function SettingsForm({ settings, admins = [] }: { settings: TrackerSetti
         </div>
         <p className="mt-2 text-xs text-foreground-muted">Press Save settings below after uploading.</p>
       </div>
+      </div>
+      <div className="space-y-5">
       <div>
         <label className={label}>Card owners</label>
         <p className="mb-2 text-xs text-foreground-muted">
@@ -237,11 +240,14 @@ export function SettingsForm({ settings, admins = [] }: { settings: TrackerSetti
           when it was paid for.
         </span>
       </label>
+      </div>
+      <div className="space-y-3 lg:col-span-2">
       {error && <p className="text-sm text-sold">{error}</p>}
       {saved && !error && <p className="text-sm text-available">Saved.</p>}
       <Button type="submit" variant="gold" disabled={pending}>
         Save settings
       </Button>
+      </div>
     </form>
   );
 }
