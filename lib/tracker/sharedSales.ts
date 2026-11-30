@@ -1,3 +1,4 @@
+import { consignmentFee } from "./consignment";
 import { round2 } from "./money";
 
 export interface SharedSaleInput {
@@ -25,6 +26,8 @@ export interface SharedLive {
   rows: SharedSaleRow[];
   total: number;
   paid: number;
+  /** Consignment fee on these cards (0 unless the live is a consignment live). */
+  fee: number;
 }
 
 /**
@@ -34,7 +37,7 @@ export interface SharedLive {
 export function sharedSalesFor(
   code: string,
   sales: SharedSaleInput[],
-  lives: { id: string; title: string; liveDate: string }[],
+  lives: { id: string; title: string; liveDate: string; isConsignment?: boolean }[],
   customerName: (id: string) => string,
   paidOf: (saleId: string) => number,
 ): SharedLive[] {
@@ -47,7 +50,7 @@ export function sharedSalesFor(
         return { id: s.id, cardName: s.cardName, customerName: customerName(s.customerId), amount: s.amount, paid, status: paid >= s.amount - 0.004 ? "PAID" : paid > 0.004 ? "PARTIAL" : "UNPAID" } as SharedSaleRow;
       });
     if (rows.length === 0) continue;
-    out.push({ liveId: live.id, title: live.title, liveDate: live.liveDate, rows, total: round2(rows.reduce((n, r) => n + r.amount, 0)), paid: round2(rows.reduce((n, r) => n + r.paid, 0)) });
+    out.push({ liveId: live.id, title: live.title, liveDate: live.liveDate, rows, total: round2(rows.reduce((n, r) => n + r.amount, 0)), paid: round2(rows.reduce((n, r) => n + r.paid, 0)), fee: live.isConsignment ? round2(rows.reduce((n, r) => n + consignmentFee(r.amount), 0)) : 0 });
   }
   return out;
 }

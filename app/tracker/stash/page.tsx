@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireTrackerAdminOrRedirect } from "@/lib/tracker/auth";
 import { loadTrackerData } from "@/lib/tracker/data";
 import { buildStash, StashClaimInput } from "@/lib/tracker/stash";
+import { seesAllStores } from "@/lib/adminView";
 import { StashView } from "@/components/tracker/StashView";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,7 @@ interface ClaimCard {
   set_name: string | null;
   images: string[] | null;
   seller_handle: string;
+  admin_id: string;
 }
 
 interface ClaimRow {
@@ -31,13 +33,15 @@ export default async function TrackerStashPage() {
   const db = createAdminClient();
 
   // Marketplace orders the buyer chose "Stash With Us" for and that are still with us (not yet received).
-  const { data: rows, error } = await db
+  // Only orders on this admin's own cards: one seller never sees what customers stashed with another. A Super Admin can switch to "All stores".
+  let query = db
     .from("card_claims")
-    .select("id, buyer_id, buyer_handle, quantity, unit_price, status, claimed_at, confirmed_at, cards(title, set_name, images, seller_handle)")
+    .select("id, buyer_id, buyer_handle, quantity, unit_price, status, claimed_at, confirmed_at, cards!inner(title, set_name, images, seller_handle, admin_id)")
     .eq("fulfillment_method", "STASH")
     .in("status", ["PENDING", "SOLD"])
-    .is("received_at", null)
-    .limit(2000);
+    .is("received_at", null);
+  if (!(await seesAllStores(admin))) query = query.eq("cards.admin_id", admin.id);
+  const { data: rows, error } = await query.limit(2000);
   if (error) throw new Error(error.message);
   const claimRows = (rows ?? []) as unknown as ClaimRow[];
 
