@@ -144,9 +144,9 @@ export function SettingsForm({ settings, admins = [] }: { settings: TrackerSetti
         </p>
         <div className="space-y-2">
           {owners.map((o, i) => (
-            <div key={i} className="flex items-center gap-2">
+            <div key={i} className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-card-border p-3">
               <Input
-                className="w-20 uppercase"
+                className="w-20 shrink-0 uppercase sm:w-24"
                 value={o.code}
                 maxLength={8}
                 placeholder="Code"
@@ -157,9 +157,14 @@ export function SettingsForm({ settings, admins = [] }: { settings: TrackerSetti
                 value={o.name}
                 maxLength={40}
                 placeholder="Name"
+                className="min-w-0 flex-1 basis-24"
                 aria-label="Owner name"
                 onChange={(e) => setOwners(owners.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))}
               />
+              <Button type="button" variant="outline" className="px-3" disabled={owners.length <= 1} onClick={() => setOwners(owners.filter((_, j) => j !== i))}>
+                Remove
+              </Button>
+              <div className="basis-full" />
               <button
                 type="button"
                 role="switch"
@@ -202,7 +207,7 @@ export function SettingsForm({ settings, admins = [] }: { settings: TrackerSetti
                   title="This admin can view (read-only) only this owner's sales and whether they are paid"
                   value={o.adminId ?? ""}
                   onChange={(e) => setOwners(owners.map((x, j) => (j === i ? { ...x, adminId: e.target.value || null } : x)))}
-                  className="max-w-44 rounded-lg border border-card-border bg-background px-2 py-2 text-xs"
+                  className="min-w-0 max-w-full flex-1 basis-48 rounded-lg border border-card-border bg-background px-2 py-2 text-xs"
                 >
                   <option value="">No account linked</option>
                   {admins.map((a) => (
@@ -212,9 +217,6 @@ export function SettingsForm({ settings, admins = [] }: { settings: TrackerSetti
                   ))}
                 </select>
               )}
-              <Button type="button" variant="outline" className="px-3" disabled={owners.length <= 1} onClick={() => setOwners(owners.filter((_, j) => j !== i))}>
-                Remove
-              </Button>
             </div>
           ))}
         </div>
