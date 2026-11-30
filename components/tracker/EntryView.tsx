@@ -61,7 +61,7 @@ export function EntryView({ franchise, liveId, lives, customers, sales, totalsBy
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState({ customerName: "", cardName: "", amount: "" });
   const [editLiveOpen, setEditLiveOpen] = useState(false);
-  const [liveDraft, setLiveDraft] = useState({ title: "", date: "", consignment: false });
+  const [liveDraft, setLiveDraft] = useState({ title: "", date: "" });
   // Which customer's parcel is being marked shipped from this screen, and which cards go in it.
   const [payingId, setPayingId] = useState<string | null>(null);
   // Copied invoices leave the shipping fee out unless this is switched on.
@@ -92,7 +92,6 @@ export function EntryView({ franchise, liveId, lives, customers, sales, totalsBy
 
   const [newLiveTitle, setNewLiveTitle] = useState("");
   const [newLiveDate, setNewLiveDate] = useState(todayLocal);
-  const [newLiveConsignment, setNewLiveConsignment] = useState(false);
   const [showNewLive, setShowNewLive] = useState(lives.length === 0);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -247,7 +246,7 @@ export function EntryView({ franchise, liveId, lives, customers, sales, totalsBy
     e.preventDefault();
     if (!live) return;
     run(async () => {
-      await updateLive(live.id, liveDraft.title, liveDraft.date, liveDraft.consignment);
+      await updateLive(live.id, liveDraft.title, liveDraft.date);
       setEditLiveOpen(false);
     });
   };
@@ -255,7 +254,7 @@ export function EntryView({ franchise, liveId, lives, customers, sales, totalsBy
   const submitLive = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
-      const id = await createLive(newLiveTitle, newLiveDate, newLiveConsignment);
+      const id = await createLive(newLiveTitle, newLiveDate);
       setNewLiveTitle("");
       setShowNewLive(false);
       router.replace(`/tracker?live=${id}`);
@@ -411,7 +410,7 @@ export function EntryView({ franchise, liveId, lives, customers, sales, totalsBy
               variant="outline"
               type="button"
               onClick={() => {
-                setLiveDraft({ title: live.title, date: live.liveDate, consignment: live.isConsignment });
+                setLiveDraft({ title: live.title, date: live.liveDate });
                 setEditLiveOpen((v) => !v);
               }}
             >
@@ -452,10 +451,6 @@ export function EntryView({ franchise, liveId, lives, customers, sales, totalsBy
               <label className="mb-1 block text-xs text-foreground-muted">Date</label>
               <Input type="date" value={liveDraft.date} onChange={(e) => setLiveDraft({ ...liveDraft, date: e.target.value })} />
             </div>
-            <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm">
-              <input type="checkbox" checked={liveDraft.consignment} onChange={(e) => setLiveDraft({ ...liveDraft, consignment: e.target.checked })} className="h-4 w-4 rounded border-card-border accent-gold" />
-              Consignment
-            </label>
             <Button type="submit" variant="gold" disabled={pending}>
               Save
             </Button>
@@ -474,10 +469,6 @@ export function EntryView({ franchise, liveId, lives, customers, sales, totalsBy
               <label className="mb-1 block text-xs text-foreground-muted">Date</label>
               <Input type="date" value={newLiveDate} onChange={(e) => setNewLiveDate(e.target.value)} />
             </div>
-            <label className="flex cursor-pointer items-center gap-2 pb-2 text-sm">
-              <input type="checkbox" checked={newLiveConsignment} onChange={(e) => setNewLiveConsignment(e.target.checked)} className="h-4 w-4 rounded border-card-border accent-gold" />
-              Consignment
-            </label>
             <Button type="submit" variant="gold" disabled={pending}>
               Create live
             </Button>

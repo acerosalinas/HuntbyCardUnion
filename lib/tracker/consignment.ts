@@ -17,9 +17,9 @@ export function consignmentFee(price: number): number {
   return round2(price * 0.1);
 }
 
-/** Totals under a live's table: what was sold, what is paid and unpaid of it, and the consignment fee on those cards. */
-export function liveFooter(cards: { amount: number; paid: number }[]) {
+/** Totals under a live's table (the fee counts only cards flagged consignment, i.e. whose owner has it switched on): what was sold, what is paid and unpaid of it, and the consignment fee on those cards. */
+export function liveFooter(cards: { amount: number; paid: number; consignment?: boolean }[]) {
   const total = round2(cards.reduce((n, c) => n + c.amount, 0));
   const paid = round2(cards.reduce((n, c) => n + Math.min(c.amount, Math.max(0, c.paid)), 0));
-  return { total, paid, unpaid: round2(total - paid), fee: round2(cards.reduce((n, c) => n + consignmentFee(c.amount), 0)) };
+  return { total, paid, unpaid: round2(total - paid), fee: round2(cards.reduce((n, c) => n + (c.consignment ? consignmentFee(c.amount) : 0), 0)) };
 }

@@ -40,9 +40,10 @@ export function ConsignmentInfo() {
   );
 }
 
-/** Under a live's table: total sales, how much of it is paid / unpaid, and (consignment lives) the consignment fee with a "how is it calculated" pop-up. */
-export function LiveFooter({ cards, consignment }: { cards: { amount: number; paid: number }[]; consignment: boolean }) {
+/** Under a live's table: total sales, how much of it is paid / unpaid, and (when any of these cards belongs to a consignment owner) the consignment fee with a "how is it calculated" pop-up. */
+export function LiveFooter({ cards }: { cards: { amount: number; paid: number; consignment?: boolean }[] }) {
   const f = liveFooter(cards);
+  const consignment = cards.some((c) => c.consignment);
   return (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-card-border bg-foreground/5 px-3 py-2 text-sm">
       <span>

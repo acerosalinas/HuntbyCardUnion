@@ -26,3 +26,10 @@ test("newest live first, with paid status and totals", () => {
 test("a live where they have no cards is left out", () => {
   assert.equal(sharedSalesFor("S", sales, lives, () => "x", () => 0).length, 1);
 });
+
+test("the fee is charged on a linked owner's cards only when that owner has consignment", () => {
+  const without = sharedSalesFor("A", sales, lives, () => "x", () => 0);
+  assert.equal(without.reduce((n, l) => n + l.fee, 0), 0);
+  const withFee = sharedSalesFor("A", sales, lives, () => "x", () => 0, true);
+  assert.equal(withFee.reduce((n, l) => n + l.fee, 0), 30 + 10); // a 100 card (30) and an 80 card (10)
+});

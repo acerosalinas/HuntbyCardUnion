@@ -12,14 +12,14 @@ export interface SharedTracker {
 }
 
 /** Which trackers have linked this admin to one of their card owners: [{ ownerId, code, name }]. Empty when none (or on a query hiccup). */
-export async function trackersSharedWith(adminId: string): Promise<{ trackerOwnerId: string; code: string; name: string }[]> {
+export async function trackersSharedWith(adminId: string): Promise<{ trackerOwnerId: string; code: string; name: string; consignment: boolean }[]> {
   const db = createAdminClient();
   const { data, error } = await db.from("tracker_settings").select("owner_id, owner_labels").filter("owner_labels", "cs", JSON.stringify([{ adminId }]));
   if (error || !data) return [];
   return data.flatMap((row) =>
     parseOwnerLabels(row.owner_labels)
       .filter((l) => l.adminId === adminId)
-      .map((l) => ({ trackerOwnerId: row.owner_id as string, code: l.code, name: l.name })),
+      .map((l) => ({ trackerOwnerId: row.owner_id as string, code: l.code, name: l.name, consignment: l.consignment === true })),
   );
 }
 
@@ -35,7 +35,7 @@ export async function loadSharedTrackers(adminId: string): Promise<SharedTracker
     out.push({
       sharedBy: (shop?.display_name as string | undefined)?.trim() || "a Live Tracker",
       ownerName: link.name,
-      lives: sharedSalesFor(link.code, data.sales, data.lives, (id) => customers.get(id) ?? "Customer", (id) => data.paidBySale[id] ?? 0),
+      lives: sharedSalesFor(link.code, data.sales, data.lives, (id) => customers.get(id) ?? "Customer", (id) => data.paidBySale[id] ?? 0, link.consignment),
     });
   }
   return out;

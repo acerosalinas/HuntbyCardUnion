@@ -769,7 +769,7 @@ export function CustomerDetail({ customer, totals, lives, sales, payments, shipm
                       );
                     })}
                   </ul>
-                  <LiveFooter cards={cards.map((x) => ({ amount: x.amount, paid: paidOf(x.id) }))} consignment={live.isConsignment} />
+                  <LiveFooter cards={cards.map((x) => ({ amount: x.amount, paid: paidOf(x.id), consignment: settings.ownerLabels.find((o) => o.code === x.ownerTag)?.consignment === true }))} />
                 </div>
               );
             })}
@@ -802,7 +802,7 @@ export function CustomerDetail({ customer, totals, lives, sales, payments, shipm
                     <ShippedRow key={c.id} s={c} />
                   ))}
                 </ul>
-                <LiveFooter cards={cards.map((x) => ({ amount: x.amount, paid: paidOf(x.id) }))} consignment={live.isConsignment} />
+                <LiveFooter cards={cards.map((x) => ({ amount: x.amount, paid: paidOf(x.id), consignment: settings.ownerLabels.find((o) => o.code === x.ownerTag)?.consignment === true }))} />
               </div>
             ))}
           </div>

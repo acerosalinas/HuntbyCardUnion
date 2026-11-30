@@ -49,8 +49,6 @@ export interface TrackerLive {
   id: string;
   title: string;
   liveDate: string;
-  /** A consignment live: its tables show the consignment fee. */
-  isConsignment: boolean;
 }
 export interface TrackerSale {
   id: string;
@@ -147,6 +145,7 @@ export function parseOwnerLabels(raw: unknown): OwnerLabel[] {
       code: normalizeOwnerTag((x as { code?: string })?.code) ?? "",
       name: String((x as { name?: string })?.name ?? "").trim(),
       active: (x as { active?: boolean })?.active !== false,
+      consignment: (x as { consignment?: unknown })?.consignment === true,
       adminId: typeof (x as { adminId?: unknown })?.adminId === "string" ? ((x as { adminId: string }).adminId || null) : null,
     }))
     .filter((l) => l.code !== "" && l.name !== "");
@@ -281,7 +280,7 @@ export async function loadTrackerData(ownerId: string): Promise<TrackerData> {
     buyerId: (c.buyer_id as string | null | undefined) ?? null,
     address: addressLine(c as { street: string | null; barangay: string | null; province_city: string | null; zip: string | null }),
   }));
-  const lives: TrackerLive[] = liveRows.map((l) => ({ id: l.id, title: l.title, liveDate: l.live_date, isConsignment: (l as Record<string, unknown>).is_consignment === true }));
+  const lives: TrackerLive[] = liveRows.map((l) => ({ id: l.id, title: l.title, liveDate: l.live_date }));
   // Pictures of the catalog cards the sales were picked from (best-effort: a card without a picture just has none).
   const imageByCatalogId = new Map<string, string>();
   const catalogIds = [...new Set(saleRows.map((r) => r.catalog_card_id as string | null | undefined).filter((id): id is string => Boolean(id)))];

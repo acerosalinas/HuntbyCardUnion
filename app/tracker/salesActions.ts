@@ -13,9 +13,7 @@ import { queryCatalog } from "@/lib/pokemonCatalogQuery";
 import { CardInsight, summarizeHistory } from "@/lib/tracker/wanted";
 import { refresh, money, text, parse, assertOwned, findOrCreateCustomer } from "./trackerHelpers";
 
-const CONSIGNMENT_SETUP = "Run supabase/migration_live_tracker_consignment.sql in the Supabase SQL editor first.";
-
-export async function createLive(title: string, liveDate: string, isConsignment = false): Promise<string> {
+export async function createLive(title: string, liveDate: string): Promise<string> {
   const admin = await requireTrackerAdmin();
   const input = parse(
     z.object({ title: text(120).min(1, "Enter a title for the live."), liveDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date.") }),
@@ -23,16 +21,15 @@ export async function createLive(title: string, liveDate: string, isConsignment 
   );
   const { data, error } = await createAdminClient()
     .from("tracker_lives")
-    .insert({ owner_id: admin.id, title: input.title, live_date: input.liveDate, ...(isConsignment ? { is_consignment: true } : {}) })
+    .insert({ owner_id: admin.id, title: input.title, live_date: input.liveDate })
     .select("id")
     .single();
-  if (error && /is_consignment/i.test(error.message)) throw new Error(CONSIGNMENT_SETUP);
   if (error || !data) throw new Error(error?.message ?? "Couldn't create the live.");
   refresh();
   return data.id as string;
 }
 
-export async function updateLive(liveId: string, title: string, liveDate: string, isConsignment?: boolean) {
+export async function updateLive(liveId: string, title: string, liveDate: string) {
   const admin = await requireTrackerAdmin();
   const v = parse(
     z.object({ id: z.string().uuid(), title: text(120).min(1, "Enter a title for the live."), liveDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date.") }),
@@ -40,10 +37,10 @@ export async function updateLive(liveId: string, title: string, liveDate: string
   );
   const { error } = await createAdminClient()
     .from("tracker_lives")
-    .update({ title: v.title, live_date: v.liveDate, ...(isConsignment === undefined ? {} : { is_consignment: isConsignment }) })
+    .update({ title: v.title, live_date: v.liveDate })
     .eq("id", v.id)
     .eq("owner_id", admin.id);
-  if (error) throw new Error(/is_consignment/i.test(error.message) ? CONSIGNMENT_SETUP : error.message);
+  if (error) throw new Error(error.message);
   refresh();
 }
 

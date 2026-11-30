@@ -7,6 +7,8 @@ export interface OwnerLabel {
   active?: boolean;
   /** An admin account allowed to see just this owner's sales in this tracker (read-only), or missing. */
   adminId?: string | null;
+  /** Cards tagged to this owner carry a consignment fee (see lib/tracker/consignment.ts). */
+  consignment?: boolean;
 }
 
 export const DEFAULT_OWNER_LABELS: OwnerLabel[] = [
