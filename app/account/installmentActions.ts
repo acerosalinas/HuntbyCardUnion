@@ -7,7 +7,7 @@ import { getCurrentBuyer } from "@/lib/buyerAuth";
 import { validateImageFile } from "@/lib/imageValidation";
 import { notifyUser } from "@/lib/notify";
 import { allowRequest, TOO_MANY } from "@/lib/rateLimit";
-import { buildSchedule, maxInstallmentPayment } from "@/lib/claimInstallments";
+import { maxInstallmentPayment, validateClaimSchedule } from "@/lib/claimInstallments";
 import { loadClaimPlans, ClaimPlanData } from "@/lib/claimInstallmentsData";
 import { manilaDay } from "@/lib/tracker/proofDays";
 import { extractErrorMessage, formatCurrency } from "@/lib/utils";
@@ -50,10 +50,15 @@ export async function getMyInstallments(claimIds: string[]): Promise<Record<stri
   return Object.fromEntries((await loadClaimPlans(db, mine)).entries());
 }
 
-/** The buyer asks to pay an unpaid order in 2-4 weekly installments. It stays a request until the seller approves it. Returns the reason on failure. */
-export async function requestInstallmentPlan(claimId: string, count: number): Promise<{ error?: string }> {
+/**
+ * The buyer asks to pay an unpaid order in 2-4 installments of their own choosing: a down payment first, then the rest, each with its own date and
+ * amount. It stays a request until the seller approves it. The schedule is checked again here (the form's check can't be trusted). Returns the reason on failure.
+ */
+export async function requestInstallmentPlan(claimId: string, schedule: { dueDate: string; amount: number }[]): Promise<{ error?: string }> {
   try {
-    const v = z.object({ claimId: z.string().uuid(), count: z.number().int().min(2).max(4) }).parse({ claimId, count });
+    const v = z
+      .object({ claimId: z.string().uuid(), schedule: z.array(z.object({ dueDate: z.string(), amount: z.number().finite() })).min(2).max(4) })
+      .parse({ claimId, schedule });
     const buyer = await getCurrentBuyer();
     if (!buyer) return { error: "Please sign in again." };
     if (!(await allowRequest("installment-request", buyer.id, 20, 3600))) return { error: TOO_MANY };
@@ -63,9 +68,9 @@ export async function requestInstallmentPlan(claimId: string, count: number): Pr
     if (claim.status !== "PENDING" || claim.payment_method !== "PREPAID") return { error: "Installments are for unpaid, pay-now orders." };
     if (!card.allow_installments) return { error: "This seller doesn't offer installments on this card." };
 
-    const schedule = buildSchedule(total, v.count, manilaDay(new Date().toISOString()));
-    if (!schedule.installments) return { error: schedule.error ?? "Couldn't make that plan." };
-    const installments = schedule.installments;
+    const problem = validateClaimSchedule(v.schedule, total, manilaDay(new Date().toISOString()));
+    if (problem) return { error: problem };
+    const installments = v.schedule.map((r, index) => ({ seq: index + 1, dueDate: r.dueDate, amount: Math.round(r.amount * 100) / 100 }));
 
     const plans = await loadClaimPlans(db, [claim.id]);
     const existing = plans.get(claim.id);
@@ -84,7 +89,7 @@ export async function requestInstallmentPlan(claimId: string, count: number): Pr
       recipientId: card.admin_id,
       type: "tracker_proof_submitted",
       title: `Installment plan requested by ${buyer.handle}`,
-      body: `${buyer.handle} asked to pay "${card.title}" (${formatCurrency(total)}) in ${v.count} weekly payments.`,
+      body: `${buyer.handle} asked to pay "${card.title}" (${formatCurrency(total)}) in ${installments.length} payments: ${installments.map((i) => `${formatCurrency(i.amount)} on ${i.dueDate}`).join(", ")}.`,
       link: "/admin",
     });
     revalidatePath("/admin");

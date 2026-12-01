@@ -5,7 +5,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input, Textarea } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
-import { splitEvenly, validateSchedule } from "@/lib/tracker/installments";
+import { DateInput } from "@/components/ui/DateInput";
+import { redistributeAfterDownPayment, splitEvenly, validateSchedule } from "@/lib/tracker/installments";
 import { sum } from "@/lib/tracker/money";
 import { cn, formatCurrency } from "@/lib/utils";
 
@@ -31,10 +32,14 @@ interface Props {
   /** Extra buttons next to Submit (Decline, Cancel plan...). */
   extra?: ReactNode;
   noteLabel?: string;
+  /** Earliest date a payment may be on (customers can't pick the past; the seller can). */
+  minDate?: string;
+  /** Changing the down payment (the first amount) re-spreads the rest evenly over the other payments. */
+  rebalanceOnDownPayment?: boolean;
 }
 
 /** Edits a card's installment schedule: a date and amount per payment, with an even-split helper and a live check that they add up to the card price. */
-export function PlanEditor({ cardAmount, initial, initialNote = "", submitLabel, pending, error, onSubmit, extra, noteLabel = "Note (optional)" }: Props) {
+export function PlanEditor({ cardAmount, initial, initialNote = "", submitLabel, pending, error, onSubmit, extra, noteLabel = "Note (optional)", minDate, rebalanceOnDownPayment = false }: Props) {
   const [rows, setRows] = useState<{ dueDate: string; amount: string }[]>(() =>
     (initial && initial.length >= 2 ? initial : splitEvenly(cardAmount, 2, todayLocal(), 7)).map((r) => ({ dueDate: r.dueDate, amount: String(r.amount) })),
   );
@@ -49,8 +54,19 @@ export function PlanEditor({ cardAmount, initial, initialNote = "", submitLabel,
 
   const setRow = (i: number, patch: Partial<{ dueDate: string; amount: string }>) => setRows((prev) => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
+  // Editing the down payment updates the remaining balance and (for customers) spreads it over the other payments.
+  const setAmount = (i: number, text: string) => {
+    const clean = text.replace(/[^0-9.]/g, "");
+    setRows((prev) => {
+      const next = prev.map((r, j) => (j === i ? { ...r, amount: clean } : r));
+      if (!rebalanceOnDownPayment || i !== 0) return next;
+      const amounts = redistributeAfterDownPayment(cardAmount, next.map((r) => (r.amount.trim() === "" ? 0 : Number(r.amount))));
+      return next.map((r, j) => (j === 0 ? r : { ...r, amount: String(amounts[j]) }));
+    });
+  };
+
   const submit = () => {
-    const problem = validateSchedule(parsed, cardAmount);
+    const problem = validateSchedule(parsed, cardAmount) ?? (minDate && parsed.some((r) => r.dueDate < minDate) ? "Payment dates can't be in the past." : null);
     if (problem) return setLocalError(problem);
     setLocalError(null);
     onSubmit(parsed, note);
@@ -90,14 +106,14 @@ export function PlanEditor({ cardAmount, initial, initialNote = "", submitLabel,
       <ul className="space-y-2">
         {rows.map((r, i) => (
           <li key={i} className="flex items-center gap-2">
-            <span className="w-5 text-center text-xs text-foreground-muted">{i + 1}</span>
-            <Input type="date" value={r.dueDate} onChange={(e) => setRow(i, { dueDate: e.target.value })} aria-label={`Payment ${i + 1} date`} />
+            <span className="w-12 text-center text-xs text-foreground-muted">{i === 0 ? "Down" : i + 1}</span>
+            <DateInput value={r.dueDate} min={minDate} onChange={(e) => setRow(i, { dueDate: e.target.value })} aria-label={`Payment ${i + 1} date`} />
             <Input
               inputMode="decimal"
               value={r.amount}
-              onChange={(e) => setRow(i, { amount: e.target.value.replace(/[^0-9.]/g, "") })}
+              onChange={(e) => setAmount(i, e.target.value)}
               placeholder="0"
-              aria-label={`Payment ${i + 1} amount`}
+              aria-label={i === 0 ? "Down payment amount" : `Payment ${i + 1} amount`}
               className="w-32"
             />
             <button

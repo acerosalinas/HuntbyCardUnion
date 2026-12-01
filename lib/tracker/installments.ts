@@ -90,6 +90,19 @@ export function validateSchedule(installments: { dueDate: string; amount: number
   return null;
 }
 
+/**
+ * The customer changed the down payment (the first amount): spread what is left evenly over the remaining payments, the last one absorbing
+ * any centavos. Returns the amounts unchanged when there is nothing sensible to spread (down payment empty, zero, or at/over the total).
+ */
+export function redistributeAfterDownPayment(total: number, amounts: number[]): number[] {
+  const n = amounts.length - 1;
+  const down = amounts[0];
+  if (n < 1 || !Number.isFinite(down) || down <= 0 || down >= total) return amounts;
+  const remaining = round2(total - down);
+  const base = Math.floor((remaining / n) * 100) / 100;
+  return [down, ...Array.from({ length: n }, (_, i) => (i === n - 1 ? round2(remaining - base * (n - 1)) : base))];
+}
+
 /** "2026-10-27" + 7 -> "2026-11-03" (calendar math in UTC, so daylight saving never shifts a date). */
 export function addDays(isoDate: string, days: number): string {
   const d = new Date(`${isoDate}T00:00:00Z`);

@@ -10,6 +10,7 @@ import { notifyUser } from "@/lib/notify";
 import { loadPortalInternal, PortalCustomerInternal } from "@/lib/tracker/portal";
 import { round2 } from "@/lib/tracker/money";
 import { validateSchedule } from "@/lib/tracker/installments";
+import { manilaDay } from "@/lib/tracker/proofDays";
 
 // Everything here runs as the SIGNED-IN BUYER. The customer is never taken from
 // the request on trust: it must be one of the tracker customers linked to this
@@ -171,6 +172,8 @@ export async function portalRequestPlan(customerId: string, saleId: string, inst
   if (card.plan?.status === "ACTIVE") throw new Error("This card already has an approved installment plan.");
   const problem = validateSchedule(v.installments, card.amount);
   if (problem) throw new Error(problem);
+  const todayManila = manilaDay(new Date().toISOString());
+  if (v.installments.some((i) => i.dueDate < todayManila)) throw new Error("Payment dates can't be in the past.");
 
   const db = createAdminClient();
   const { error } = await db.rpc("tracker_set_plan", {

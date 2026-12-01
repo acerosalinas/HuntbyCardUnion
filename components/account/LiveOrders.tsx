@@ -389,6 +389,8 @@ export function LiveOrders({ customer }: { customer: PortalCustomer }) {
               </p>
               <PlanEditor
                 cardAmount={card.amount}
+                minDate={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" })}
+                rebalanceOnDownPayment
                 submitLabel="Send request"
                 pending={pending}
                 noteLabel="Message to the seller (optional)"

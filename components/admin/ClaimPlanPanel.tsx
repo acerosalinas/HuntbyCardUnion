@@ -57,7 +57,7 @@ export function ClaimPlanPanel({ claimId, title, plan, today }: { claimId: strin
         {view.evaluation.rows.map((r) => (
           <li key={r.seq} className="flex justify-between gap-2">
             <span>
-              {r.seq === 1 && plan.status === "REQUESTED" ? "Today" : formatShortDate(r.dueDate)} · {formatCurrency(r.amount)}
+              {r.seq === 1 ? `${r.dueDate === today ? "Down payment · today" : `Down payment · ${formatShortDate(r.dueDate)}`}` : formatShortDate(r.dueDate)} · {formatCurrency(r.amount)}
             </span>
             {plan.status === "ACTIVE" && <span className={r.state === "PAID" ? "text-available" : r.state === "OVERDUE" ? "font-semibold text-sold" : ""}>{r.state === "PAID" ? "Paid" : r.state === "OVERDUE" ? "Overdue" : r.state === "DUE" ? "Due today" : "Upcoming"}</span>}
           </li>
