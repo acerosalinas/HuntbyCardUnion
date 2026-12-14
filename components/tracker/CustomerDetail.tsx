@@ -43,6 +43,7 @@ import type {
   TrackerSettings,
   TrackerShipment,
 } from "@/lib/tracker/data";
+import { AccountHistory } from "@/components/tracker/AccountHistory";
 import { LiveFooter } from "@/components/tracker/LiveFooter";
 import { cn, extractErrorMessage, formatCurrency } from "@/lib/utils";
 
@@ -903,6 +904,8 @@ export function CustomerDetail({ customer, totals, lives, sales, payments, shipm
           </ul>
         )}
       </section>
+
+      <AccountHistory sales={sales} lives={lives} payments={payments} />
 
       {/* Customer account link */}
       <section className={panel}>

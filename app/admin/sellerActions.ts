@@ -1,5 +1,6 @@
 "use server";
 
+import { normalizeTikTokHandle } from "@/lib/tiktok";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -27,6 +28,8 @@ export interface SellerProfileInput {
   facebookUrl: string;
   instagramUrl: string;
   messengerUsername: string;
+  /** Optional: a username, @username or a tiktok.com link. */
+  tiktokUsername?: string;
   paymentQrUrl: string;
   codEnabled: boolean;
   codWeekday: number | null;
@@ -64,9 +67,11 @@ export async function updateSellerProfile(input: SellerProfileInput) {
     throw new Error("Pick a weekday for Cash on Delivery shipping.");
   }
 
+  const tiktok = normalizeTikTokHandle(input.tiktokUsername ?? "");
+  if (tiktok === null) throw new Error("That TikTok username doesn't look right. Use just the name (letters, numbers, dots and underscores) or paste your TikTok page link.");
+
   const supabase = createAdminClient();
-  const { error } = await supabase.from("seller_profiles").upsert(
-    {
+  const row = {
       admin_id: admin.id,
       handle,
       display_name: input.displayName.trim(),
@@ -82,9 +87,13 @@ export async function updateSellerProfile(input: SellerProfileInput) {
       live_mode_seconds: liveModeSeconds,
       offer_hold_hours: offerHoldHours,
       updated_at: new Date().toISOString(),
-    },
-    { onConflict: "admin_id" },
-  );
+  };
+  let { error } = await supabase.from("seller_profiles").upsert({ ...row, tiktok_username: tiktok || null }, { onConflict: "admin_id" });
+  // migration_seller_tiktok.sql not run yet: everything else still saves; only asking for a TikTok link needs it.
+  if (error && /tiktok_username/i.test(error.message)) {
+    if (tiktok) throw new Error("Run supabase/migration_seller_tiktok.sql in the Supabase SQL editor first, then save again.");
+    ({ error } = await supabase.from("seller_profiles").upsert(row, { onConflict: "admin_id" }));
+  }
   if (error) {
     if (error.code === "23505") throw new Error("That handle is already taken - pick another.");
     throw new Error(error.message);

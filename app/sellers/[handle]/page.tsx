@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ExternalLink, MessageCircle, Store } from "lucide-react";
+import { tiktokUrl } from "@/lib/tiktok";
 import { SellerListingsView } from "@/components/SellerListingsView";
 import { SellerReviews } from "@/components/SellerReviews";
 import { SetupNotice } from "@/components/SetupNotice";
@@ -92,6 +93,17 @@ export default async function SellerProfilePage({ params }: PageProps<"/sellers/
               >
                 <ExternalLink size={16} />
                 Instagram
+              </a>
+            )}
+            {profile.tiktokUsername && (
+              <a
+                href={tiktokUrl(profile.tiktokUsername)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-sm text-foreground-muted transition-colors hover:text-gold"
+              >
+                <MessageCircle size={18} />
+                TikTok
               </a>
             )}
             {profile.messengerUsername && (

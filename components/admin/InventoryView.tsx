@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { LayoutGrid, List, PackageX, Pencil, Search, Trash2 } from "lucide-react";
+import { Ban, LayoutGrid, List, PackageX, Pencil, Search, Trash2 } from "lucide-react";
 import { InventoryList } from "@/components/admin/InventoryList";
 import { InventoryGrid } from "@/components/admin/InventoryGrid";
 import { BulkEditModal } from "@/components/admin/BulkEditModal";
@@ -11,7 +11,7 @@ import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { pinnedFirst, sortSoldLast } from "@/lib/cardFilter";
 import { cn, extractErrorMessage } from "@/lib/utils";
 import { CardItem } from "@/types/marketplace";
-import { deleteCards } from "@/app/admin/cardActions";
+import { deleteCards, markCardsSoldOut } from "@/app/admin/cardActions";
 
 type View = "list" | "tiles";
 
@@ -54,6 +54,38 @@ export function InventoryView({ cards }: { cards: CardItem[] }) {
     });
   const toggleAll = () => setSelectedIds(allSelected ? new Set() : new Set(filtered.map((c) => c.id)));
   const clearSelection = () => setSelectedIds(new Set());
+
+  const handleMarkSoldOut = async () => {
+    const targets = selectedCards.filter((c) => c.status !== "SOLD");
+    if (targets.length === 0) {
+      setNotice(null);
+      setError("Everything selected is already sold out.");
+      return;
+    }
+    const confirmed = await confirm({
+      title: `Mark ${targets.length} listing${targets.length === 1 ? "" : "s"} sold out`,
+      message: (
+        <div className="space-y-2">
+          <p>
+            {targets.length} selected listing{targets.length === 1 ? "" : "s"} will show as sold out and buyers can&apos;t claim {targets.length === 1 ? "it" : "them"} anymore. Anyone who already reserved a copy keeps their order, and nothing is added to your Sales Log.
+          </p>
+          <p className="text-foreground-muted">You can bring one back by editing the listing and setting its stock again.</p>
+        </div>
+      ),
+      confirmLabel: `Mark ${targets.length} sold out`,
+    });
+    if (!confirmed) return;
+
+    setError(null);
+    setNotice(null);
+    startTransition(async () => {
+      const result = await markCardsSoldOut(targets.map((c) => c.id));
+      if (result.error) return setError(result.error);
+      clearSelection();
+      const skipped = result.skipped ?? 0;
+      setNotice(`Marked ${result.soldOut ?? 0} listing${result.soldOut === 1 ? "" : "s"} sold out${skipped > 0 ? `. ${skipped} left alone (a draft, or held for a buyer's accepted offer)` : ""}.`);
+    });
+  };
 
   const handleRemoveSelected = async () => {
     const count = selectedCards.length;
@@ -177,6 +209,10 @@ export function InventoryView({ cards }: { cards: CardItem[] }) {
                 <Button variant="outline" disabled={pending} onClick={() => setEditOpen(true)} className="px-3 py-1.5 text-xs">
                   <Pencil size={13} />
                   Edit selected
+                </Button>
+                <Button variant="outline" disabled={pending} onClick={handleMarkSoldOut} className="px-3 py-1.5 text-xs">
+                  <Ban size={13} />
+                  Mark sold out
                 </Button>
                 <Button variant="danger" disabled={pending} onClick={handleRemoveSelected} className="px-3 py-1.5 text-xs">
                   <Trash2 size={13} />

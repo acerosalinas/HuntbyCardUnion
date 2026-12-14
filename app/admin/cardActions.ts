@@ -74,6 +74,41 @@ export async function deleteCards(cardIds: string[]) {
   return { removed: ids.length };
 }
 
+/**
+ * Marks many listings sold out in one go: whatever is still available on each is set to zero and it moves to Sold Out. Buyers who already
+ * reserved a copy keep their order (reserved copies aren't part of what's available), and nothing is added to the Sales Log - this is just
+ * "no more stock". Listings that are drafts, already sold out, or held for a buyer's accepted offer are left alone and counted in the result.
+ */
+export async function markCardsSoldOut(cardIds: string[]): Promise<{ soldOut?: number; alreadySoldOut?: number; skipped?: number; error?: string }> {
+  try {
+    const admin = await requireAdmin();
+    const supabase = createAdminClient();
+    const cards = await getOwnedCards<{ id: string; admin_id: string | null; status: string; quantity_available: number; holding_offer_id: string | null; held_until: string | null }>(
+      supabase,
+      admin,
+      cardIds,
+      "status, quantity_available, holding_offer_id, held_until",
+    );
+    const now = Date.now();
+    const heldForOffer = (c: { holding_offer_id: string | null; held_until: string | null }) => c.holding_offer_id !== null && (c.held_until === null || new Date(c.held_until).getTime() > now);
+    const alreadySoldOut = cards.filter((c) => c.status === "SOLD").length;
+    const eligible = cards.filter((c) => c.status === "AVAILABLE" && Number(c.quantity_available) > 0 && !heldForOffer(c));
+    if (eligible.length > 0) {
+      // Only rows still AVAILABLE are touched, so a listing that sold or changed a moment ago isn't overwritten.
+      const { error } = await supabase
+        .from("cards")
+        .update({ quantity_available: 0, status: "SOLD" })
+        .in("id", eligible.map((c) => c.id))
+        .eq("status", "AVAILABLE");
+      if (error) return { error: error.message };
+    }
+    revalidateAdmin();
+    return { soldOut: eligible.length, alreadySoldOut, skipped: cards.length - eligible.length - alreadySoldOut };
+  } catch (err) {
+    return { error: extractErrorMessage(err) ?? "Couldn't mark those sold out." };
+  }
+}
+
 export interface BulkCardChanges {
   /** How to change the price - omit to leave prices alone. "set" replaces it, "percent" raises (positive) or lowers (negative) it. */
   price?: { mode: "set"; value: number } | { mode: "percent"; value: number };

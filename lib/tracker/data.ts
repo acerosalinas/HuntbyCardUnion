@@ -157,11 +157,16 @@ const PAGE = 1000;
 /** PostgREST caps a single response at 1000 rows - page through so a long-running ledger never silently truncates (and under-reports a balance). */
 export async function fetchAll<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
   const out: T[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await build(from, from + PAGE - 1);
-    if (error) throw new Error(error.message);
-    out.push(...(data ?? []));
-    if (!data || data.length < PAGE) return out;
+  // Three pages are asked for at once: a ledger of up to 3,000 rows then costs ONE round trip to the database instead of one per 1,000 rows
+  // (pages past the end simply come back empty). Pages are still joined in order, so the result is identical.
+  const AT_ONCE = 3;
+  for (let from = 0; ; from += PAGE * AT_ONCE) {
+    const pages = await Promise.all(Array.from({ length: AT_ONCE }, (_, i) => build(from + i * PAGE, from + (i + 1) * PAGE - 1)));
+    for (const { data, error } of pages) {
+      if (error) throw new Error(error.message);
+      out.push(...(data ?? []));
+      if (!data || data.length < PAGE) return out;
+    }
   }
 }
 

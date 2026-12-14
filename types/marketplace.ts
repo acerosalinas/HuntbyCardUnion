@@ -389,6 +389,8 @@ export interface SellerProfile {
   facebookUrl: string | null;
   instagramUrl: string | null;
   messengerUsername: string | null;
+  /** TikTok username (no @) buyers can message the shop through, or null. */
+  tiktokUsername: string | null;
   /** GCash/bank QR image - shown to a buyer on the order confirmation screen. */
   paymentQrUrl: string | null;
   /** Cash on Delivery opt-in - when true, codWeekday (0=Sun..6=Sat) is the seller's fixed weekly COD shipping day. */
@@ -412,6 +414,8 @@ export interface SellerProfileRow {
   facebook_url: string | null;
   instagram_url: string | null;
   messenger_username: string | null;
+  /** Added by migration_seller_tiktok.sql - absent until it has been run. */
+  tiktok_username?: string | null;
   payment_qr_url: string | null;
   cod_enabled: boolean;
   cod_weekday: number | null;
@@ -432,6 +436,7 @@ export function sellerProfileFromRow(row: SellerProfileRow): SellerProfile {
     facebookUrl: row.facebook_url,
     instagramUrl: row.instagram_url,
     messengerUsername: row.messenger_username,
+    tiktokUsername: row.tiktok_username ?? null,
     paymentQrUrl: row.payment_qr_url,
     codEnabled: row.cod_enabled,
     codWeekday: row.cod_weekday,

@@ -8,6 +8,7 @@ import { normalizeOwnerTag } from "@/lib/tracker/split";
 import { sum } from "@/lib/tracker/money";
 import { attributeCardPayments } from "@/lib/tracker/split";
 import { fetchAll, loadTrackerData } from "@/lib/tracker/data";
+import { claimOverlap } from "@/lib/tracker/claimOverlap";
 import { handedPerSale, handoverCandidates, type HandoverLine } from "@/lib/tracker/handover";
 import { notifyUser } from "@/lib/notify";
 import { formatCurrency } from "@/lib/utils";
@@ -211,7 +212,7 @@ export async function deletePayment(id: string) {
  * cards they ticked (and their shipping-fee part), atomically, then tells them.
  * Only now does their progress line move.
  */
-export async function confirmClaim(claimId: string, paidOn: string) {
+export async function confirmClaim(claimId: string, paidOn: string, reallyPaidTwice = false): Promise<{ error?: string }> {
   const admin = await requireTrackerAdmin();
   const v = parse(z.object({ claimId: z.string().uuid(), paidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick the payment date.") }), { claimId, paidOn });
   const db = createAdminClient();
@@ -223,6 +224,12 @@ export async function confirmClaim(claimId: string, paidOn: string) {
     .maybeSingle();
   if (findError) throw new Error(findError.message);
   if (!claim) throw new Error("Proof not found.");
+
+  // A proof for cards that are already paid would count the same money twice: only with an explicit "they really paid twice" (checked here, not just on screen).
+  if (reallyPaidTwice !== true) {
+    const overlap = await claimOverlap(admin.id, v.claimId);
+    if (overlap) return { error: `${formatCurrency(overlap.amount)} of this proof is for cards that are already paid. Tick the box to confirm they really paid twice, or reject the proof. Refresh if you don't see the box.` };
+  }
 
   const { error } = await db.rpc("tracker_confirm_claim", { p_owner: admin.id, p_claim: v.claimId, p_paid_on: v.paidOn });
   if (error) throw new Error(error.message);
@@ -236,6 +243,7 @@ export async function confirmClaim(claimId: string, paidOn: string) {
   });
   refresh();
   revalidatePath("/account/orders");
+  return {};
 }
 
 export async function rejectClaim(claimId: string, reason: string) {

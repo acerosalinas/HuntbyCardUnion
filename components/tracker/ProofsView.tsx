@@ -144,6 +144,7 @@ function ProofCard({ item }: { item: ProofItem }) {
   const [error, setError] = useState<string | null>(null);
   const [paidOn, setPaidOn] = useState(todayLocal);
   const [rejecting, setRejecting] = useState(false);
+  const [paidTwice, setPaidTwice] = useState(false);
   const [reason, setReason] = useState("");
 
   const run = (fn: () => Promise<void>) => {
@@ -230,6 +231,12 @@ function ProofCard({ item }: { item: ProofItem }) {
               {item.overlapWarning}
             </p>
           )}
+          {item.status === "PENDING" && item.overlapWarning && (
+            <label className="flex cursor-pointer items-start gap-2 text-sm">
+              <input type="checkbox" checked={paidTwice} onChange={(e) => setPaidTwice(e.target.checked)} className="mt-0.5 h-4 w-4 rounded border-card-border accent-gold" />
+              <span>I checked the transfer: {item.customerName} really paid this twice.</span>
+            </label>
+          )}
 
           {item.status === "PENDING" && (
             <div className="space-y-2 border-t border-card-border pt-3">
@@ -242,10 +249,13 @@ function ProofCard({ item }: { item: ProofItem }) {
                   <Button
                     variant="gold"
                     type="button"
-                    disabled={pending}
+                    disabled={pending || (Boolean(item.overlapWarning) && !paidTwice)}
                     onClick={async () => {
                       if (item.overlapWarning && !(await confirm({ title: "These cards are already paid", message: `${item.overlapWarning} Confirm only if ${item.customerName} really paid twice.`, confirmLabel: "Confirm anyway", tone: "danger" }))) return;
-                      run(() => confirmClaim(item.id, paidOn));
+                      run(async () => {
+                        const result = await confirmClaim(item.id, paidOn, paidTwice);
+                        if (result.error) throw new Error(result.error);
+                      });
                     }}
                   >
                     <Check size={14} /> {item.overlapWarning ? "Confirm anyway" : "Confirm payment"}

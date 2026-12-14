@@ -35,6 +35,7 @@ export function SellerProfileForm({ profile }: { profile: SellerProfile | null }
   const [facebookUrl, setFacebookUrl] = useState(profile?.facebookUrl ?? "");
   const [instagramUrl, setInstagramUrl] = useState(profile?.instagramUrl ?? "");
   const [messengerUsername, setMessengerUsername] = useState(profile?.messengerUsername ?? "");
+  const [tiktokUsername, setTiktokUsername] = useState(profile?.tiktokUsername ?? "");
   const [paymentQrUrl, setPaymentQrUrl] = useState(profile?.paymentQrUrl ?? "");
   const [codEnabled, setCodEnabled] = useState(profile?.codEnabled ?? false);
   const [codWeekday, setCodWeekday] = useState<number>(profile?.codWeekday ?? 5);
@@ -122,6 +123,7 @@ export function SellerProfileForm({ profile }: { profile: SellerProfile | null }
       facebookUrl,
       instagramUrl,
       messengerUsername,
+      tiktokUsername,
       paymentQrUrl,
       codEnabled,
       codWeekday: codEnabled ? codWeekday : null,
@@ -244,6 +246,12 @@ export function SellerProfileForm({ profile }: { profile: SellerProfile | null }
           Messenger Username
         </label>
         <Input value={messengerUsername} onChange={(e) => setMessengerUsername(e.target.value)} placeholder="your.messenger.username" />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs font-medium uppercase tracking-wide text-foreground-muted">
+          TikTok page <span className="normal-case text-foreground-muted/70">(username or link - buyers can message you there)</span>
+        </label>
+        <Input value={tiktokUsername} onChange={(e) => setTiktokUsername(e.target.value)} placeholder="@yourpage or https://tiktok.com/@yourpage" maxLength={120} />
       </div>
 
       <div className="sm:col-span-2">
