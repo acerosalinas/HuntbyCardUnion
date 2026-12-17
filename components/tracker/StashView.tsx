@@ -125,7 +125,7 @@ export function StashView({ groups }: { groups: StashCustomer[] }) {
                 <div className="border-t border-card-border">
                   {g.customerId && (
                     <div className="flex justify-end px-4 pt-2">
-                      <Link href={`/tracker/customers/${g.customerId}`} className="text-xs text-gold-ink hover:underline">
+                      <Link href={`/tracker/customers/${g.customerId}`} className="inline-block py-2.5 text-xs text-gold-ink hover:underline">
                         Open customer
                       </Link>
                     </div>

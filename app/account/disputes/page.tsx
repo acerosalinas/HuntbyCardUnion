@@ -31,7 +31,7 @@ export default async function MyDisputesPage() {
   const titleById = new Map((cardsData ?? []).map((c) => [c.id, c.title]));
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
       <h1 className="mb-6 text-2xl font-bold text-foreground">My Disputes</h1>
 
       {disputes.length === 0 && (

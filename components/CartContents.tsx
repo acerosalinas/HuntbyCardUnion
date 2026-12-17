@@ -311,14 +311,14 @@ export function CartContents() {
         <div className="flex items-center gap-1.5">
           <p className="text-lg font-bold tabular-nums text-gold-ink">{formatCurrency(getUnitPrice(card))}</p>
           {getOfferId(card.id) && (
-            <span className="rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold">
+            <span className="rounded-full bg-gold/15 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gold">
               Offer Price
             </span>
           )}
         </div>
         {!getOfferId(card.id) && getPackNumber(card.id) === null && card.quantityAvailable > 1 && (
           <div className="flex items-center gap-1.5">
-            <label className="text-[10px] font-medium uppercase tracking-wide text-foreground-muted">Qty</label>
+            <label className="text-[11px] font-medium uppercase tracking-wide text-foreground-muted">Qty</label>
             <Input
               type="number"
               min={1}
@@ -340,7 +340,7 @@ export function CartContents() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-[120rem] px-4 py-6 sm:px-6 xl:px-8">
       <h1 className="mb-6 text-2xl font-bold text-foreground">Your Cart</h1>
 
       {resultSummary && (

@@ -20,11 +20,12 @@ export function ThemeToggle({ className }: { className?: string }) {
     <button
       type="button"
       role="switch"
+      data-compact
       aria-checked={isDark}
       aria-label="Toggle dark mode"
       onClick={() => setTheme(isDark ? "light" : "dark")}
       className={cn(
-        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-card-border bg-foreground/5 transition-colors sm:h-8 sm:w-14",
+        "relative inline-flex h-9 w-12 shrink-0 before:absolute before:-inset-x-1 before:-inset-y-1.5 before:content-[''] items-center rounded-full border border-card-border bg-foreground/5 transition-colors sm:h-8 sm:w-14",
         isDark && "bg-navy-800 border-gold/40",
         className,
       )}

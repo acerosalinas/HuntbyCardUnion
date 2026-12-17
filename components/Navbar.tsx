@@ -49,7 +49,8 @@ export function Navbar() {
   const { items } = useCart();
   const adminSession = useAdminSession();
   const isAdmin = pathname?.startsWith("/admin");
-  const isTracker = pathname === "/tracker" || Boolean(pathname?.startsWith("/tracker/"));
+  // The admin dashboard and the Live Tracker run inside their own app shell (sidebar + top bar), so the site header is hidden there. Only the admin sign-in page keeps it.
+  const isTracker = pathname === "/tracker" || Boolean(pathname?.startsWith("/tracker/")) || Boolean(isAdmin && !pathname?.startsWith("/admin/login"));
   const isLanding = pathname === "/";
   const isAuthPage = AUTH_PATH_PREFIXES.some((p) => pathname?.startsWith(p));
   const showBrowseControls = !isAdmin && !isLanding && !isAuthPage;
@@ -64,7 +65,7 @@ export function Navbar() {
   // channel, which crashed the page. One shared subscription/poll, fed
   // into a <NotificationBell> in each row instead.
   const buyerNotifications = useBuyerNotifications();
-  const adminNotifications = useAdminNotifications(Boolean(isAdmin));
+  const adminNotifications = useAdminNotifications(false);
 
   // A link inside either drawer already closes it on click (see
   // MobileNavDrawer/AdminMobileNavDrawer), but this covers every other way
@@ -111,10 +112,10 @@ export function Navbar() {
       <div ref={topBarRef} className="fixed inset-x-0 top-0 z-40">
         <ConnectionBanner />
         <header className="header-edge bg-background/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
+        <div className="mx-auto flex max-w-[120rem] flex-col gap-2 px-4 py-2.5 sm:gap-3 sm:px-6 xl:px-8 sm:py-3">
         {/* Mobile (<768px): single integrated row - logo, search, quick-access icons, hamburger. Primary nav lives in the drawer instead of a second row. */}
         <div className="flex flex-1 items-center gap-2 md:hidden">
-          <Link href="/" className="shrink-0">
+          <Link href="/" className="flex h-11 w-11 shrink-0 items-center justify-center" aria-label="Hunt by Card Union home">
             <Logo src="/crdunion.png" iconOnly />
           </Link>
           {showBrowseControls && <SearchBar className="min-w-0 flex-1" />}
@@ -154,7 +155,7 @@ export function Navbar() {
                 >
                   <ShoppingCart size={20} />
                   {items.length > 0 && (
-                    <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-navy-950">
+                    <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[11px] font-bold text-navy-950">
                       {items.length}
                     </span>
                   )}

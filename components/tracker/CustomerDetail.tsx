@@ -454,7 +454,7 @@ export function CustomerDetail({ customer, totals, lives, sales, payments, shipm
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
-          <Link href="/tracker/customers" aria-label="Back to customers" className="rounded-full p-1.5 text-foreground-muted hover:bg-foreground/10">
+          <Link href="/tracker/customers" aria-label="Back to customers" className="rounded-full p-2.5 text-foreground-muted hover:bg-foreground/10">
             <ArrowLeft size={18} />
           </Link>
           {renaming ? (
@@ -476,7 +476,7 @@ export function CustomerDetail({ customer, totals, lives, sales, payments, shipm
           ) : (
             <>
               <h2 className="text-xl font-bold">{customer.name}</h2>
-              <button type="button" aria-label="Rename customer" title="Rename customer" onClick={() => { setNewName(customer.name); setRenaming(true); }} className="rounded-full p-1.5 text-foreground-muted hover:bg-foreground/10">
+              <button type="button" aria-label="Rename customer" title="Rename customer" onClick={() => { setNewName(customer.name); setRenaming(true); }} className="rounded-full p-2.5 text-foreground-muted hover:bg-foreground/10">
                 <Pencil size={14} />
               </button>
             </>

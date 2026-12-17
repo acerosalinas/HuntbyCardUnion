@@ -183,7 +183,7 @@ export function CardDetail({
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-[90rem] px-4 py-6 sm:px-6 xl:px-8">
       <Link
         href={card.franchise ? `/${card.franchise}` : "/"}
         onClick={(e) => {
@@ -202,7 +202,7 @@ export function CardDetail({
         Back
       </Link>
 
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)] xl:gap-14">
         <div>
           <div className="relative aspect-3/4 w-full overflow-hidden rounded-2xl border border-card-border bg-navy-950/5">
             {images[activeImage] ? (
@@ -295,7 +295,7 @@ export function CardDetail({
             {initialSellerProfile ? (
               <Link
                 href={`/sellers/${initialSellerProfile.handle}`}
-                className="flex items-center gap-1.5 text-sm text-foreground-muted transition-colors hover:text-gold"
+                className="flex min-h-10 items-center gap-1.5 text-sm text-foreground-muted transition-colors hover:text-gold"
               >
                 <span className="flex h-6 w-6 items-center justify-center overflow-hidden rounded-full border border-gold/40 bg-navy-950 text-gold">
                   {initialSellerProfile.avatarUrl ? (
@@ -551,7 +551,7 @@ export function CardDetail({
                       {initialSellerProfile.tags.slice(0, 3).map((tag) => (
                         <span
                           key={tag}
-                          className="rounded-full bg-navy-950/60 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold"
+                          className="rounded-full bg-navy-950/60 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gold"
                         >
                           {tag}
                         </span>

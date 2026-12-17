@@ -62,7 +62,7 @@ export function InventoryGrid({
   return (
     <div className="space-y-3">
       {error && <p className="text-sm text-sold">{error}</p>}
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
         {cards.map((card) => {
           const busy = pending && busyId === card.id;
           const selected = selectedIds.has(card.id);

@@ -1,4 +1,6 @@
 "use client";
+import { StoreBadge } from "@/components/admin/StoreBadge";
+import type { StoreLabel } from "@/lib/storeLabels";
 import { BuyerName } from "@/components/admin/BuyerName";
 import type { BuyerAliasInfo } from "@/lib/buyerAlias";
 
@@ -17,6 +19,8 @@ export interface OfferRowView {
   cardId: string;
   cardTitle: string;
   cardImage: string | null;
+  /** Whose store the card is from - only set for a Super Admin viewing "All stores". */
+  store?: StoreLabel | null;
   listedPrice: number;
   offeredAmount: number;
   /** Set once status is ACCEPTED - the price the buyer will actually be charged. */
@@ -146,6 +150,7 @@ export function OffersTable({ offers, aliases = {} }: { offers: OfferRowView[]; 
         </div>
         <div className="flex flex-1 flex-col gap-1 p-3 text-xs">
           <p className="line-clamp-1 text-sm font-semibold text-foreground">{offer.cardTitle}</p>
+          <StoreBadge store={offer.store} className="w-fit" />
           <p className="text-foreground-muted">Listed {formatCurrency(offer.listedPrice)}</p>
           <p className="font-semibold text-gold">Offered {formatCurrency(offer.offeredAmount)}</p>
           <HoldCountdown heldUntil={offer.heldUntil} />
@@ -199,7 +204,10 @@ export function OffersTable({ offers, aliases = {} }: { offers: OfferRowView[]; 
       <div key={offer.id} className="rounded-2xl border border-card-border bg-card p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="font-semibold">{offer.cardTitle}</p>
+            <p className="flex flex-wrap items-center gap-2 font-semibold">
+              {offer.cardTitle}
+              <StoreBadge store={offer.store} />
+            </p>
             <p className="text-sm text-foreground-muted">
               Listed {formatCurrency(offer.listedPrice)} • Offered{" "}
               <span className="font-semibold text-gold">{formatCurrency(offer.offeredAmount)}</span> •{" "}
@@ -258,6 +266,7 @@ export function OffersTable({ offers, aliases = {} }: { offers: OfferRowView[]; 
         </div>
         <div className="flex flex-1 flex-col gap-1 p-3 text-xs">
           <p className="line-clamp-1 text-sm font-semibold text-foreground">{offer.cardTitle}</p>
+          <StoreBadge store={offer.store} className="w-fit" />
           <p className="text-foreground-muted">Listed {formatCurrency(offer.listedPrice)}</p>
           <p className="font-semibold text-available">Agreed {formatCurrency(offer.agreedAmount ?? offer.offeredAmount)}</p>
         </div>
@@ -277,7 +286,10 @@ export function OffersTable({ offers, aliases = {} }: { offers: OfferRowView[]; 
       <div key={offer.id} className="rounded-2xl border border-card-border bg-card p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="font-semibold">{offer.cardTitle}</p>
+            <p className="flex flex-wrap items-center gap-2 font-semibold">
+              {offer.cardTitle}
+              <StoreBadge store={offer.store} />
+            </p>
             <p className="text-sm text-foreground-muted">
               Listed {formatCurrency(offer.listedPrice)} • Agreed{" "}
               <span className="font-semibold text-available">{formatCurrency(offer.agreedAmount ?? offer.offeredAmount)}</span>

@@ -29,7 +29,7 @@ export default async function SellersPage() {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-[120rem] px-4 py-6 sm:px-6 xl:px-8">
       <h1 className="mb-6 text-2xl font-bold text-foreground">Sellers</h1>
 
       {profiles.length === 0 ? (

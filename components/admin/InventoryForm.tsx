@@ -607,7 +607,7 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
             className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-card-border text-foreground-muted transition-colors hover:border-gold hover:text-gold disabled:opacity-60"
           >
             <ImagePlus size={18} />
-            <span className="text-[10px]">{uploading ? "Uploading..." : "Add"}</span>
+            <span className="text-[11px]">{uploading ? "Uploading..." : "Add"}</span>
           </button>
           <button
             type="button"
@@ -616,7 +616,7 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
             className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-card-border text-foreground-muted transition-colors hover:border-gold hover:text-gold disabled:opacity-60"
           >
             <Camera size={18} />
-            <span className="text-[10px]">Scan</span>
+            <span className="text-[11px]">Scan</span>
           </button>
         </div>
         <input

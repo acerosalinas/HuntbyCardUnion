@@ -6,7 +6,7 @@ type Variant = "primary" | "gold" | "outline" | "ghost" | "danger" | "disabled";
 const variantClasses: Record<Variant, string> = {
   primary:
     "bg-available text-white hover:brightness-110 shadow-sm shadow-available/30",
-  gold: "bg-gold text-navy-950 hover:brightness-105 shadow-sm shadow-gold/30 font-semibold",
+  gold: "foil-shine overflow-hidden bg-gold text-navy-950 hover:brightness-105 shadow-sm shadow-gold/30 font-semibold",
   outline:
     "border border-card-border bg-transparent text-foreground hover:bg-foreground/5",
   ghost: "bg-transparent text-foreground hover:bg-foreground/5",

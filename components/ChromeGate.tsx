@@ -6,5 +6,6 @@ import { usePathname } from "next/navigation";
 export function ChromeGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   if (pathname === "/tracker" || pathname?.startsWith("/tracker/")) return null;
+  if (pathname?.startsWith("/admin") && !pathname.startsWith("/admin/login")) return null;
   return <>{children}</>;
 }

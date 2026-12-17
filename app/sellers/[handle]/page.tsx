@@ -47,7 +47,7 @@ export default async function SellerProfilePage({ params }: PageProps<"/sellers/
   const reviews = ((reviewRows as ReviewRow[] | null) ?? []).map(reviewFromRow);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-[120rem] px-4 py-6 sm:px-6 xl:px-8">
       <div className="mb-6 flex flex-col items-center gap-3 rounded-2xl border border-card-border bg-card p-6 text-center sm:flex-row sm:items-start sm:text-left">
         <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-gold bg-navy-950 text-gold">
           {profile.avatarUrl ? (
@@ -65,7 +65,7 @@ export default async function SellerProfilePage({ params }: PageProps<"/sellers/
               {profile.tags.map((tag) => (
                 <span
                   key={tag}
-                  className="rounded-full bg-navy-950 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold"
+                  className="rounded-full bg-navy-950 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gold"
                 >
                   {tag}
                 </span>

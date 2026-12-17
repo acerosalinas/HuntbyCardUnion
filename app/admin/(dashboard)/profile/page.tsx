@@ -27,8 +27,13 @@ export default async function AdminProfilePage() {
           </Link>
         )}
       </div>
-      <NotificationEmailForm loginEmail={mail.loginEmail} notificationEmail={mail.notificationEmail} setUp={mail.setUp} />
-      <SellerProfileForm profile={profile} />
+      {/* Wide screens: the storefront form on the left, private account settings alongside it. */}
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(22rem,28rem)]">
+        <SellerProfileForm profile={profile} />
+        <div className="xl:sticky xl:top-[4.5rem]">
+          <NotificationEmailForm loginEmail={mail.loginEmail} notificationEmail={mail.notificationEmail} setUp={mail.setUp} />
+        </div>
+      </div>
     </div>
   );
 }

@@ -13,55 +13,60 @@ export default async function AccountPage() {
     redirect("/account/login?from=%2Faccount");
   }
 
+  const links = [
+    { href: "/account/dibs", label: "My Dibs", hint: "Cards you've claimed and their payment status", icon: PackageSearch },
+    { href: "/account/orders", label: "My Live Orders", hint: "Invoices, installments and payments from live sales", icon: ClipboardList },
+    { href: "/account/wishlist", label: "My Wishlist", hint: "Saved cards and the cards you've requested", icon: Heart },
+    { href: "/account/disputes", label: "My Disputes", hint: "Report a problem or follow up on one", icon: AlertTriangle },
+    { href: "/account/edit", label: "Edit Profile", hint: "Your name, handle and contact details", icon: Settings },
+  ];
+
   return (
-    <div className="mx-auto flex max-w-sm flex-col items-center gap-4 px-4 py-10 sm:py-16">
-      <div className="flex h-14 w-14 items-center justify-center rounded-full border border-gold/40 bg-navy-950 text-gold glow-gold">
-        <UserCircle size={26} />
-      </div>
-      <h1 className="text-xl font-semibold">{buyer.handle}</h1>
-      <div className="w-full space-y-1 rounded-2xl border border-card-border bg-card p-4 text-sm">
-        <p className="text-foreground-muted">
-          Name: <span className="text-foreground">{buyer.fullName}</span>
-        </p>
-        <p className="text-foreground-muted">
-          Email: <span className="text-foreground">{buyer.email}</span>
-        </p>
-      </div>
-      <Link href="/account/edit" className="w-full">
-        <Button variant="outline" className="w-full">
-          <Settings size={14} />
-          Edit Profile
-        </Button>
-      </Link>
-      <Link href="/account/dibs" className="w-full">
-        <Button variant="outline" className="w-full">
-          <PackageSearch size={14} />
-          My Dibs
-        </Button>
-      </Link>
-      <Link href="/account/orders" className="w-full">
-        <Button variant="outline" className="w-full">
-          <ClipboardList size={14} />
-          My Live Orders
-        </Button>
-      </Link>
-      <Link href="/account/wishlist" className="w-full">
-        <Button variant="outline" className="w-full">
-          <Heart size={14} />
-          My Wishlist
-        </Button>
-      </Link>
-      <Link href="/account/disputes" className="w-full">
-        <Button variant="outline" className="w-full">
-          <AlertTriangle size={14} />
-          My Disputes
-        </Button>
-      </Link>
-      <form action={logout} className="w-full">
-        <Button type="submit" variant="outline" className="w-full">
-          Log Out
-        </Button>
-      </form>
+    <div className="mx-auto grid max-w-[90rem] items-start gap-6 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[minmax(18rem,22rem)_minmax(0,1fr)] xl:px-8">
+      <section className="rounded-2xl border border-card-border bg-card p-5 lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
+        <div className="flex items-center gap-3">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-navy-950 text-gold">
+            <UserCircle size={26} />
+          </div>
+          <div className="min-w-0">
+            <h1 className="truncate text-xl font-semibold">{buyer.handle}</h1>
+            <p className="text-sm text-foreground-muted">Your account</p>
+          </div>
+        </div>
+        <dl className="mt-4 space-y-2 border-t border-card-border pt-4 text-sm">
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-foreground-muted">Name</dt>
+            <dd className="text-foreground">{buyer.fullName}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-foreground-muted">Email</dt>
+            <dd className="break-all text-foreground">{buyer.email}</dd>
+          </div>
+        </dl>
+        <form action={logout} className="mt-5">
+          <Button type="submit" variant="outline" className="w-full">
+            Log Out
+          </Button>
+        </form>
+      </section>
+
+      <nav aria-label="Account sections" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {links.map(({ href, label, hint, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="group flex items-start gap-3 rounded-2xl border border-card-border bg-card p-4 transition-colors hover:border-gold/50"
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-foreground/5 text-gold-ink transition-colors group-hover:bg-gold/15">
+              <Icon size={18} aria-hidden="true" />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-semibold">{label}</span>
+              <span className="block text-sm text-foreground-muted">{hint}</span>
+            </span>
+          </Link>
+        ))}
+      </nav>
     </div>
   );
 }

@@ -737,6 +737,7 @@ export function EntryView({ franchise, liveId, lives, customers, sales, totalsBy
             </p>
           )}
 
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,36rem),1fr))] items-start gap-3">
           {groups.map((g) => {
             const customer = customerById.get(g.customerId);
             const totals = totalsByCustomer[g.customerId];
@@ -948,6 +949,7 @@ export function EntryView({ franchise, liveId, lives, customers, sales, totalsBy
               </div>
             );
           })}
+          </div>
         </div>
       )}
       {shipping && customerById.get(shipping.customerId) && (

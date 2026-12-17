@@ -39,7 +39,7 @@ export default async function SellerSoldOutPage({ params }: PageProps<"/sellers/
   const cards = ((cardRows as CardRow[] | null) ?? []).map(cardFromRow);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-[120rem] px-4 py-6 sm:px-6 xl:px-8">
       <div className="mb-4 flex items-center justify-between gap-2">
         <Link
           href={`/sellers/${handle}`}

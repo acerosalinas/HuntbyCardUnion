@@ -29,12 +29,12 @@ export function InventoryScopePicker({ value, myCount, stores, allCount }: Props
   };
 
   return (
-    <div className="flex items-center gap-2" aria-busy={pending}>
+    <div className="flex min-w-0 items-center gap-2" aria-busy={pending}>
       <label htmlFor="inventory-scope" className="inline-flex items-center gap-1.5 text-sm text-foreground-muted">
         <Store size={14} aria-hidden="true" />
         Showing
       </label>
-      <Select id="inventory-scope" value={value} disabled={pending} onChange={(e) => change(e.target.value)} className="w-auto min-w-52">
+      <Select id="inventory-scope" value={value} disabled={pending} onChange={(e) => change(e.target.value)} className="w-auto min-w-0 max-w-full flex-1 sm:min-w-52 sm:flex-none">
         <option value="mine">My listings ({myCount})</option>
         {stores.length > 0 && (
           <optgroup label="Other shops">

@@ -6,7 +6,7 @@ import { setAdminView } from "@/app/admin/viewActions";
 import { cn } from "@/lib/utils";
 
 /** Super Admin only: the dashboard shows your own store by default; switch to see every store's payments, offers, sales and hearts. */
-export function AdminViewSwitch({ allStores }: { allStores: boolean }) {
+export function AdminViewSwitch({ allStores, hideLabel = false }: { allStores: boolean; hideLabel?: boolean }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const choose = (view: "mine" | "all") => {
@@ -19,7 +19,7 @@ export function AdminViewSwitch({ allStores }: { allStores: boolean }) {
   };
   return (
     <div className="flex flex-wrap items-center gap-2" aria-busy={pending}>
-      <span className="inline-flex items-center gap-1.5 text-sm text-foreground-muted">
+      <span className={cn("hidden items-center gap-1.5 text-sm text-foreground-muted xl:inline-flex", hideLabel && "xl:hidden")}>
         <Store size={14} aria-hidden="true" />
         Dashboard shows
       </span>

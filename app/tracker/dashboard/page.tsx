@@ -277,7 +277,7 @@ export default async function TrackerDashboardPage({ searchParams }: { searchPar
               {d.perLive.map((l) => (
                 <li key={l.id}>
                   <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
-                    <Link href={`/tracker?live=${l.id}`} className="min-w-0 truncate hover:text-gold">
+                    <Link href={`/tracker?live=${l.id}`} className="-my-2 block min-w-0 truncate py-2 hover:text-gold">
                       {l.title} <span className="text-xs text-foreground-muted">{l.liveDate}</span>
                     </Link>
                     <span className="shrink-0 font-medium">
@@ -326,7 +326,7 @@ export default async function TrackerDashboardPage({ searchParams }: { searchPar
         <section className={panel}>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold">Who owes you</h2>
-            <Link href="/tracker/customers" className="text-xs text-gold hover:underline">
+            <Link href="/tracker/customers" className="-my-2.5 inline-block py-2.5 text-xs text-gold hover:underline">
               See all
             </Link>
           </div>
@@ -336,7 +336,7 @@ export default async function TrackerDashboardPage({ searchParams }: { searchPar
             <ul className="divide-y divide-card-border text-sm">
               {d.topOwing.map((o) => (
                 <li key={o.id} className="flex items-center justify-between gap-2 py-2">
-                  <Link href={`/tracker/customers/${o.id}`} className="truncate hover:text-gold">
+                  <Link href={`/tracker/customers/${o.id}`} className="-my-2 block truncate py-2 hover:text-gold">
                     {o.name}
                   </Link>
                   <span className="shrink-0 font-semibold text-pending">{formatCurrency(o.balance)}</span>
@@ -354,7 +354,7 @@ export default async function TrackerDashboardPage({ searchParams }: { searchPar
             <ul className="divide-y divide-card-border text-sm">
               {d.shipQueue.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-2 py-2">
-                  <Link href={`/tracker/customers/${c.id}`} className="truncate hover:text-gold">
+                  <Link href={`/tracker/customers/${c.id}`} className="-my-2 block truncate py-2 hover:text-gold">
                     {c.name}
                   </Link>
                   <span className="flex shrink-0 items-center gap-2">
@@ -376,7 +376,7 @@ export default async function TrackerDashboardPage({ searchParams }: { searchPar
               {d.recentPayments.map((p, i) => (
                 <li key={`${p.customerId}-${p.paidOn}-${i}`} className="flex items-center justify-between gap-2 py-2">
                   <span className="min-w-0">
-                    <Link href={`/tracker/customers/${p.customerId}`} className="block truncate hover:text-gold">
+                    <Link href={`/tracker/customers/${p.customerId}`} className="-my-2 block truncate py-2 hover:text-gold">
                       {p.name}
                     </Link>
                     <span className="text-xs text-foreground-muted">

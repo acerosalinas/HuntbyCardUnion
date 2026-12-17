@@ -31,7 +31,8 @@ export default async function AdminLogsPage() {
     .eq("status", "SOLD")
     .order("confirmed_at", { ascending: false });
 
-  if (!(await seesAllStores(admin))) {
+  const allStores = await seesAllStores(admin);
+  if (!allStores) {
     query = query.eq("cards.admin_id", admin.id);
   }
 
@@ -74,5 +75,5 @@ export default async function AdminLogsPage() {
   }));
 
   const aliases = await loadAliasInfo(admin.id, claims.map((c) => c.buyerHandle));
-  return <SalesLogTable claims={claims} isSuperAdmin={isSuperAdmin} currentAdminId={admin.id} aliases={aliases} />;
+  return <SalesLogTable claims={claims} isSuperAdmin={isSuperAdmin} allStores={allStores} currentAdminId={admin.id} aliases={aliases} />;
 }

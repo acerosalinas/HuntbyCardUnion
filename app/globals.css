@@ -204,6 +204,93 @@ main {
   box-shadow: 0 1px 0 0 var(--color-card-border), 0 1px 12px -4px color-mix(in srgb, var(--color-gold) 20%, transparent);
 }
 
+/* ---- App shell (admin + Live Tracker): fixed sidebar, slim top bar, fluid page ---- */
+:root {
+  --surface-sunken: #f0f2f7;
+}
+:root.dark {
+  --surface-sunken: #080e22;
+}
+
+.app-shell {
+  --sb: 15.5rem;
+}
+.app-shell[data-collapsed="true"] {
+  --sb: 4.5rem;
+}
+.app-sidebar {
+  background: var(--surface-sunken);
+}
+.app-sidebar-fixed {
+  width: var(--sb);
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.app-topbar {
+  left: 0;
+  background: color-mix(in srgb, var(--background) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.app-main {
+  padding-top: 3.5rem;
+}
+@media (min-width: 1024px) {
+  .app-topbar {
+    left: var(--sb);
+    transition: left 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .app-main {
+    padding-left: var(--sb);
+    transition: padding-left 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+/* The page area fills the screen (up to a generous cap on ultra-wide monitors) instead of sitting in a narrow centred column. */
+.app-page {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 120rem;
+  padding: 1.25rem 1rem 3rem;
+}
+@media (min-width: 640px) {
+  .app-page {
+    padding-inline: 1.5rem;
+  }
+}
+@media (min-width: 1280px) {
+  .app-page {
+    padding: 1.75rem 2rem 3rem;
+  }
+}
+/* Tables inside the shell: quiet sticky-feeling headers, row hover, and a clear selected/active row. */
+.app-shell table thead th {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.app-shell table tbody tr {
+  transition: background-color 0.12s ease;
+}
+.app-shell table tbody tr:hover {
+  background: color-mix(in srgb, var(--color-foreground) 4%, transparent);
+}
+.app-shell table tbody tr + tr {
+  border-top: 1px solid var(--color-card-border);
+}
+/* Page sections breathe a little more on big screens. */
+@media (min-width: 1536px) {
+  .app-page {
+    padding-inline: 2.5rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-sidebar-fixed,
+  .app-topbar,
+  .app-main {
+    transition: none;
+  }
+}
+
 /* Native controls follow the theme: dropdown lists, date pickers, form
    autofill, and the page scrollbar render dark in dark mode instead of
    flashing a white OS widget. */
@@ -372,4 +459,127 @@ input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+/* ---- Motion: one easing, short durations, everything switched off for reduced motion ---- */
+:root {
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+html {
+  scroll-behavior: smooth;
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes slide-in-left {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes tile-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-enter {
+  animation: page-in 0.38s var(--ease-out-expo) backwards;
+}
+.anim-fade {
+  animation: fade-in 0.22s ease-out backwards;
+}
+.anim-pop {
+  animation: pop-in 0.26s var(--ease-out-expo) backwards;
+}
+.anim-slide-in {
+  animation: slide-in-left 0.32s var(--ease-out-expo) backwards;
+}
+.tile-in {
+  animation: tile-rise 0.5s var(--ease-out-expo) backwards;
+  animation-delay: calc(var(--i, 0) * 38ms);
+}
+
+/* Depth: cards in the admin shell get a hairline highlight on top and a soft, layered shadow. */
+.app-shell .rounded-2xl.bg-card,
+.app-shell .rounded-xl.bg-card {
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-foreground) 5%, transparent),
+    0 1px 2px color-mix(in srgb, black 18%, transparent),
+    0 12px 28px -18px color-mix(in srgb, black 55%, transparent);
+}
+.app-sidebar a,
+.app-sidebar button {
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .page-enter,
+  .anim-fade,
+  .anim-pop,
+  .anim-slide-in,
+  .tile-in {
+    animation: none;
+  }
+}
+
+/* ---- Touch: on phones and tablets every control gets a comfortable hit area (44px is the target; 40px the floor). ---- */
+@media (pointer: coarse) {
+  button:not([data-compact]):not(.sr-only),
+  [role="button"],
+  select,
+  summary {
+    min-height: 2.5rem;
+  }
+  button:has(> svg:only-child):not([data-compact]) {
+    min-width: 2.5rem;
+  }
+  nav a,
+  a.inline-flex,
+  a[class*="rounded-full"][class*="border"] {
+    min-height: 2.5rem;
+  }
+  a[class*="rounded-full"][class*="border"] {
+    display: inline-flex;
+    align-items: center;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    min-width: 1.125rem;
+    min-height: 1.125rem;
+  }
 }

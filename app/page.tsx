@@ -48,7 +48,7 @@ export default async function HomePage() {
       <LandingBackdrop />
 
       <HomeCardsProvider initialCards={fresh}>
-      <div className="mx-auto flex w-full max-w-5xl flex-col items-center px-4 py-10 sm:py-12">
+      <div className="mx-auto flex w-full max-w-[120rem] flex-col items-center px-4 py-10 sm:px-6 sm:py-12 xl:px-8">
         <h1 className="mb-2 text-balance text-center font-display text-3xl font-medium tracking-tight text-foreground sm:text-5xl">
           Find your next card
         </h1>

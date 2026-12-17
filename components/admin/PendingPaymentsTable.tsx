@@ -1,4 +1,6 @@
 "use client";
+import { StoreBadge } from "@/components/admin/StoreBadge";
+import type { StoreLabel } from "@/lib/storeLabels";
 import { BuyerName } from "@/components/admin/BuyerName";
 import type { BuyerAliasInfo } from "@/lib/buyerAlias";
 
@@ -29,6 +31,8 @@ export interface PendingClaimView {
   proofNote: string | null;
   /** The buyer's installment plan on this order (requested or approved), when there is one. */
   plan: ClaimPlanView | null;
+  /** Whose store the card is from - only set for a Super Admin viewing "All stores". */
+  store?: StoreLabel | null;
 }
 
 type View = "list" | "tiles";
@@ -214,6 +218,7 @@ export function PendingPaymentsTable({
 
                       <div className="flex flex-1 flex-col gap-1 p-3 text-xs">
                         <p className="line-clamp-1 text-sm font-semibold text-foreground">{claim.cardTitle}</p>
+                        <StoreBadge store={claim.store} className="w-fit" />
                         {claim.orderId ? (
                           <Badge tone="neutral" className="w-fit" title={claim.orderId}>
                             Order #{claim.orderId.slice(0, 8)}
@@ -289,6 +294,7 @@ export function PendingPaymentsTable({
                           <td className="px-4 py-3 font-medium">
                             <div className="flex flex-wrap items-center gap-1.5">
                               {claim.cardTitle}
+                              <StoreBadge store={claim.store} />
                               {negotiatingCardIds.has(claim.cardId) && <Badge tone="gold">Negotiating</Badge>}
                             </div>
                           </td>

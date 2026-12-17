@@ -87,7 +87,7 @@ export function CardShowcase() {
         <h2 id="shelf-heading" className="font-display text-xl font-medium text-foreground sm:text-2xl">
           On the shelf
         </h2>
-        <Link href="/marketplace" className="text-sm font-medium text-gold-ink underline-offset-4 hover:underline">
+        <Link href="/marketplace" className="-my-2 inline-block py-2 text-sm font-medium text-gold-ink underline-offset-4 hover:underline">
           See all {forSale.length}
         </Link>
       </div>

@@ -3,6 +3,7 @@ import { BuyerName } from "@/components/admin/BuyerName";
 import type { BuyerAliasInfo } from "@/lib/buyerAlias";
 
 import { useMemo, useState, useTransition } from "react";
+import { AdminViewSwitch } from "@/components/admin/AdminViewSwitch";
 import { Award, CalendarDays, Download, ImageOff, LayoutGrid, List, Search, Store, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -125,6 +126,7 @@ function StatCard({
 export function SalesLogTable({
   claims,
   isSuperAdmin,
+  allStores,
   currentAdminId,
   aliases = {},
 }: {
@@ -132,6 +134,8 @@ export function SalesLogTable({
   aliases?: Record<string, BuyerAliasInfo>;
   claims: SoldClaimView[];
   isSuperAdmin: boolean;
+  /** Super Admin only: whether the list covers every store (true) or just their own (false). */
+  allStores: boolean;
   currentAdminId: string;
 }) {
   const [pending, startTransition] = useTransition();
@@ -233,7 +237,22 @@ export function SalesLogTable({
   };
 
   if (claims.length === 0) {
-    return <p className="py-10 text-center text-sm text-foreground-muted">No sales yet.</p>;
+    return (
+      <div className="space-y-4">
+        {isSuperAdmin && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 text-sm text-foreground-muted">
+              <Store size={14} aria-hidden="true" />
+              Showing
+            </span>
+            <AdminViewSwitch allStores={allStores} hideLabel />
+          </div>
+        )}
+        <p className="py-10 text-center text-sm text-foreground-muted">
+          {isSuperAdmin && !allStores ? "No sales in your store yet. Switch to All stores to see every store's sales." : "No sales yet."}
+        </p>
+      </div>
+    );
   }
 
   return (
@@ -241,8 +260,16 @@ export function SalesLogTable({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {isSuperAdmin && (
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+              <span className="inline-flex items-center gap-1.5 text-sm text-foreground-muted">
+                <Store size={14} aria-hidden="true" />
+                Showing
+              </span>
+              <AdminViewSwitch allStores={allStores} hideLabel />
+            </div>
+          )}
+          {isSuperAdmin && allStores && (
             <div className="flex items-center gap-2">
-              <Store size={14} className="text-foreground-muted" />
               <Select value={sellerFilter} onChange={(e) => setSellerFilter(e.target.value)} className="max-w-64">
                 <option value={ALL_SELLERS}>All Sellers</option>
                 <option value={MY_SALES}>My Sales Only</option>

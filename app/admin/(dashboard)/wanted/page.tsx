@@ -1,5 +1,6 @@
 import { WantedCardsView } from "@/components/admin/WantedCardsView";
 import { seesAllStores } from "@/lib/adminView";
+import { loadStoreLabels, storeFor } from "@/lib/storeLabels";
 import { loadAliasInfo } from "@/lib/buyerAliasData";
 import { WishlistedCardsView, WishlistedItem } from "@/components/admin/WishlistedCardsView";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -23,7 +24,8 @@ export default async function AdminWantedPage() {
     .select("id, buyer_id, card_id, status, created_at, cards!inner(title, images, list_price, status, admin_id)")
     .order("created_at", { ascending: false })
     .limit(300);
-  if (!(await seesAllStores(admin))) wishlistQuery = wishlistQuery.eq("cards.admin_id", admin.id);
+  const allStores = await seesAllStores(admin);
+  if (!allStores) wishlistQuery = wishlistQuery.eq("cards.admin_id", admin.id);
   const { data: wishRows, error: wishError } = await wishlistQuery;
 
   let items: WishlistedItem[] = [];
@@ -40,17 +42,19 @@ export default async function AdminWantedPage() {
       card_id: string;
       status: "OPEN" | "FULFILLED" | "CLOSED";
       created_at: string;
-      cards: { title: string; images: string[] | null; list_price: number; status: string } | { title: string; images: string[] | null; list_price: number; status: string }[];
+      cards: { title: string; images: string[] | null; list_price: number; status: string; admin_id: string | null } | { title: string; images: string[] | null; list_price: number; status: string; admin_id: string | null }[];
     }[];
     const buyerIds = [...new Set(rows.map((r) => r.buyer_id))];
     const { data: profiles } = buyerIds.length ? await supabase.from("profiles").select("id, handle").in("id", buyerIds) : { data: [] as { id: string; handle: string }[] };
     const handleById = new Map((profiles ?? []).map((p) => [p.id as string, p.handle as string]));
+    const storeLabels = allStores ? await loadStoreLabels(supabase, rows.map((r) => (Array.isArray(r.cards) ? r.cards[0] : r.cards)?.admin_id), admin.id) : null;
     items = rows.map((r) => {
       const card = Array.isArray(r.cards) ? r.cards[0] : r.cards;
       return {
         id: r.id,
         cardId: r.card_id,
         cardTitle: card?.title ?? "Card",
+        store: storeFor(storeLabels, card?.admin_id),
         images: card?.images ?? [],
         price: Number(card?.list_price ?? 0),
         cardStatus: card?.status ?? "",

@@ -161,7 +161,7 @@ export function VouchWall({ initialVouches }: { initialVouches: Vouch[] }) {
   };
 
   return (
-    <section aria-labelledby="vouch-heading" className="mx-auto w-full max-w-6xl px-4 py-10 sm:py-12">
+    <section aria-labelledby="vouch-heading" className="mx-auto w-full max-w-[120rem] px-4 py-10 sm:py-12">
       <div className="mb-6 flex flex-col items-center gap-2 text-center">
         <ShieldCheck size={22} className="text-gold" aria-hidden="true" />
         <h2 id="vouch-heading" className="font-display text-2xl font-medium text-foreground sm:text-3xl">

@@ -19,7 +19,7 @@ export function CartNavLink() {
       <ShoppingCart size={18} />
       <span className="hidden sm:inline">Cart</span>
       {items.length > 0 && (
-        <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-navy-950">
+        <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[11px] font-bold text-navy-950">
           {items.length}
         </span>
       )}

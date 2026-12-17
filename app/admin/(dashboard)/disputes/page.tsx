@@ -1,4 +1,5 @@
 import { DisputesTable, DisputeRowView } from "@/components/admin/DisputesTable";
+import { loadStoreLabels, storeFor } from "@/lib/storeLabels";
 import { seesAllStores } from "@/lib/adminView";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/adminAuth";
@@ -39,7 +40,8 @@ export default async function AdminDisputesPage({
     .select("id, card_id, reason, status, seller_admin_id, created_at, cards!inner(title, admin_id)")
     .order("created_at", { ascending: false });
 
-  if (!(await seesAllStores(admin))) {
+  const allStores = await seesAllStores(admin);
+  if (!allStores) {
     query = query.eq("seller_admin_id", admin.id);
   }
   if (activeStatus !== "ALL") {
@@ -48,9 +50,11 @@ export default async function AdminDisputesPage({
 
   const { data } = await query.returns<DisputeJoinRow[]>();
 
+  const storeLabels = allStores ? await loadStoreLabels(supabase, (data ?? []).map((r) => r.seller_admin_id ?? r.cards?.admin_id), admin.id) : null;
   const disputes: DisputeRowView[] = (data ?? []).map((row) => ({
     id: row.id,
     cardTitle: row.cards?.title ?? "Unknown card",
+    store: storeFor(storeLabels, row.seller_admin_id ?? row.cards?.admin_id),
     reason: row.reason as DisputeRowView["reason"],
     status: row.status,
     createdAt: new Date(row.created_at).getTime(),

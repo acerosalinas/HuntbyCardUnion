@@ -60,7 +60,7 @@ export function Marketplace({
   );
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 sm:py-6">
+    <div className="mx-auto max-w-[120rem] px-4 py-4 sm:px-6 xl:px-8 sm:py-6">
       <LiveDropBanner nextDropAt={nextDropAt} />
       <div className="mb-4 flex items-end justify-between gap-3">
         <div className="min-w-0">

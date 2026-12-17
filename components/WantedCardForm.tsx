@@ -262,7 +262,7 @@ export function WantedCardForm() {
               <img src={w.photoUrl} alt="" className="h-8 w-8 rounded object-cover" />
               <span className="max-w-32 truncate text-xs text-foreground">{w.cardName}</span>
               {budgetLabel(w.budgetType, w.budgetAmount) && (
-                <span className="rounded-full bg-gold/15 px-1.5 py-0.5 text-[10px] font-semibold text-gold-ink">{budgetLabel(w.budgetType, w.budgetAmount)}</span>
+                <span className="rounded-full bg-gold/15 px-1.5 py-0.5 text-[11px] font-semibold text-gold-ink">{budgetLabel(w.budgetType, w.budgetAmount)}</span>
               )}
               {w.status !== "OPEN" && (
                 <span className="rounded-full bg-available-bg px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-available">

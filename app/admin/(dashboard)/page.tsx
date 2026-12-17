@@ -1,5 +1,6 @@
 import { PendingPaymentsTable, PendingClaimView } from "@/components/admin/PendingPaymentsTable";
 import { seesAllStores } from "@/lib/adminView";
+import { loadStoreLabels, storeFor } from "@/lib/storeLabels";
 import { loadAliasInfo } from "@/lib/buyerAliasData";
 import { selectIn } from "@/lib/chunkedIn";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -24,6 +25,7 @@ interface ClaimJoinRow {
 export default async function AdminPendingPaymentsPage() {
   const admin = await requireAdmin();
   const supabase = createAdminClient();
+  const allStores = await seesAllStores(admin);
 
   let query = supabase
     .from("card_claims")
@@ -36,7 +38,7 @@ export default async function AdminPendingPaymentsPage() {
     // sensible on its own too.
     .order("claimed_at", { ascending: false });
 
-  if (!(await seesAllStores(admin))) {
+  if (!allStores) {
     query = query.eq("cards.admin_id", admin.id);
   }
 
@@ -76,6 +78,9 @@ export default async function AdminPendingPaymentsPage() {
     });
   }
 
+  // "All stores": say whose store each card is from.
+  const storeLabels = allStores ? await loadStoreLabels(supabase, rawRows.map((r) => r.cards?.admin_id), admin.id) : null;
+
   const claims: PendingClaimView[] = ((data as unknown as ClaimJoinRow[] | null) ?? []).map((row) => ({
     id: row.id,
     cardId: row.card_id,
@@ -89,6 +94,7 @@ export default async function AdminPendingPaymentsPage() {
     proofUrl: row.proof_path ? (proofUrlByPath.get(row.proof_path) ?? null) : null,
     proofNote: row.proof_note,
     plan: planViewByClaim.get(row.id) ?? null,
+    store: storeFor(storeLabels, row.cards?.admin_id),
   }));
 
   const queueCounts: Record<string, number> = {};

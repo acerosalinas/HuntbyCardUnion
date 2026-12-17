@@ -15,9 +15,9 @@ export default async function MyLiveOrdersPage() {
   const customers = await loadPortalForBuyer(buyer.id);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 px-4 py-24">
+    <div className="mx-auto max-w-6xl space-y-4 px-4 py-10 sm:px-6">
       <div className="flex items-center gap-3">
-        <Link href="/account" aria-label="Back to my account" className="rounded-full p-1.5 text-foreground-muted hover:bg-foreground/10">
+        <Link href="/account" aria-label="Back to my account" className="rounded-full p-2.5 text-foreground-muted hover:bg-foreground/10">
           <ArrowLeft size={18} />
         </Link>
         <h1 className="text-xl font-semibold">My Live Orders</h1>

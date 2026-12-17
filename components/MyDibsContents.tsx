@@ -437,7 +437,7 @@ export function MyDibsContents() {
               {claim.quantity > 1 ? ` × ${claim.quantity}` : ""}
             </p>
             {claim.paymentMethod === "COD" && (
-              <span className="inline-flex w-fit items-center gap-1 rounded-full bg-pending-bg px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-pending">
+              <span className="inline-flex w-fit items-center gap-1 rounded-full bg-pending-bg px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-pending">
                 <Banknote size={10} />
                 Cash on Delivery
               </span>
@@ -755,7 +755,7 @@ export function MyDibsContents() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+    <div className="mx-auto max-w-[120rem] px-4 py-6 sm:px-6 xl:px-8">
       <h1 className="mb-6 text-2xl font-bold text-foreground">My Dibs {buyer ? `— ${buyer.handle}` : ""}</h1>
 
       {loading && (

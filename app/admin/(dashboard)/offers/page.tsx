@@ -1,5 +1,6 @@
 import { OffersTable, OfferRowView } from "@/components/admin/OffersTable";
 import { seesAllStores } from "@/lib/adminView";
+import { loadStoreLabels, storeFor } from "@/lib/storeLabels";
 import { loadAliasInfo } from "@/lib/buyerAliasData";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/adminAuth";
@@ -39,17 +40,20 @@ export default async function AdminOffersPage() {
     .in("status", ["PENDING", "ACCEPTED"])
     .order("created_at", { ascending: false });
 
-  if (!(await seesAllStores(admin))) {
+  const allStores = await seesAllStores(admin);
+  if (!allStores) {
     query = query.eq("cards.admin_id", admin.id);
   }
 
   const { data } = await query.returns<OfferJoinRow[]>();
+  const storeLabels = allStores ? await loadStoreLabels(supabase, (data ?? []).map((r) => r.cards?.admin_id), admin.id) : null;
 
   const offers: OfferRowView[] = (data ?? []).map((row) => ({
     id: row.id,
     cardId: row.card_id,
     cardTitle: row.cards?.title ?? "Unknown card",
     cardImage: row.cards?.images?.[0] ?? null,
+    store: storeFor(storeLabels, row.cards?.admin_id),
     listedPrice: row.cards?.price ?? 0,
     offeredAmount: row.offered_amount,
     agreedAmount: row.agreed_amount,

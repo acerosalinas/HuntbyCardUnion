@@ -20,9 +20,11 @@ export function CardGrid({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4">
-      {cards.map((card) => (
-        <CardTile key={card.id} card={card} isNegotiating={negotiatingCardIds?.has(card.id)} showPinned={showPinned} />
+    <div className="grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-[repeat(auto-fill,minmax(14.5rem,1fr))]">
+      {cards.map((card, i) => (
+        <div key={card.id} className={i < 16 ? "tile-in" : undefined} style={i < 16 ? ({ "--i": i } as React.CSSProperties) : undefined}>
+          <CardTile card={card} isNegotiating={negotiatingCardIds?.has(card.id)} showPinned={showPinned} />
+        </div>
       ))}
     </div>
   );

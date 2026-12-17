@@ -43,7 +43,7 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 backdrop-blur-sm p-4"
+      className="anim-fade fixed inset-0 z-50 flex items-center justify-center bg-navy-950/60 backdrop-blur-sm p-4"
       onClick={onClose}
     >
       <div
@@ -54,7 +54,7 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "glass w-full max-w-md rounded-2xl border border-card-border p-6 shadow-2xl outline-none",
+          "glass anim-pop w-full max-w-md rounded-2xl border border-card-border p-6 shadow-2xl outline-none",
           className,
         )}
       >

@@ -1,4 +1,5 @@
-import { AdminTabs } from "@/components/admin/AdminTabs";
+import { AppShell } from "@/components/shell/AppShell";
+import { OnlyAt } from "@/components/shell/OnlyAt";
 import { trackersSharedWith } from "@/lib/tracker/sharedData";
 import { AdminViewSwitch } from "@/components/admin/AdminViewSwitch";
 import { MetricCards } from "@/components/admin/MetricCards";
@@ -64,24 +65,23 @@ export default async function AdminDashboardLayout({ children }: { children: Rea
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 sm:mb-4">
-        <h1 className="text-xl font-bold sm:text-2xl">Admin Dashboard</h1>
-        <span className="text-sm text-foreground-muted">
-          {admin.email} · <span className="font-medium text-gold">{isSuper ? "Super Admin" : "Admin"}</span>
-        </span>
-      </div>
-      {isSuper && (
-        <div className="mb-3">
-          <AdminViewSwitch allStores={allStores} />
-        </div>
-      )}
-      <MetricCards metrics={metrics} />
-      {showPriceReviewBanner && <PriceReviewBanner hasProfile={!!sellerProfile} />}
-      <div className="mt-4 sm:mt-6">
-        <AdminTabs isSuperAdmin={isSuper} showTracker={canUseTracker(admin)} showSharedSales={sharedWithMe} />
+    <AppShell
+      variant="admin"
+      email={admin.email}
+      roleLabel={isSuper ? "Super Admin" : "Admin"}
+      flags={{ isSuperAdmin: isSuper, showTracker: canUseTracker(admin), showSharedSales: sharedWithMe }}
+      badges={{ "/admin": metrics.pendingPayments, "/admin/offers": metrics.openOffers }}
+      topbarExtra={isSuper ? <AdminViewSwitch allStores={allStores} /> : null}
+    >
+      <div className="app-page">
+        <OnlyAt path="/admin">
+          <div className="mb-4 sm:mb-5">
+            <MetricCards metrics={metrics} />
+          </div>
+        </OnlyAt>
+        {showPriceReviewBanner && <PriceReviewBanner hasProfile={!!sellerProfile} />}
         {children}
       </div>
-    </div>
+    </AppShell>
   );
 }

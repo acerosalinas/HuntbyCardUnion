@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { UploadCloud } from "lucide-react";
+import { CollapseBelowXl } from "@/components/admin/CollapseBelowXl";
 import { InventoryForm } from "@/components/admin/InventoryForm";
 import { InventoryScopePicker, ScopeStore } from "@/components/admin/InventoryScopePicker";
 import { InventoryView } from "@/components/admin/InventoryView";
@@ -83,11 +84,18 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
       {scope.kind !== "mine" && (
         <p className="rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-sm text-foreground">
           {scope.kind === "all" ? "You're viewing every shop's listings." : `You're viewing ${viewing ?? "another shop"}'s listings.`} Listings you add with
-          the form below still go to your own shop.
+          the form still go to your own shop.
         </p>
       )}
-      <InventoryForm sellerProfile={sellerProfile} />
-      <InventoryView key={param ?? "mine"} cards={cards} />
+      {/* Wide screens: the add-listing form stays in view on the left while the listings fill the rest of the width. */}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(26rem,32rem)_minmax(0,1fr)]">
+        <div className="xl:sticky xl:top-[4.5rem] xl:max-h-[calc(100vh-5.5rem)] xl:overflow-y-auto xl:rounded-2xl">
+          <CollapseBelowXl label="Add a listing">
+            <InventoryForm sellerProfile={sellerProfile} />
+          </CollapseBelowXl>
+        </div>
+        <InventoryView key={param ?? "mine"} cards={cards} />
+      </div>
     </div>
   );
 }

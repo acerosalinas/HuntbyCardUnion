@@ -5,6 +5,7 @@ import "./globals.css";
 import { Providers } from "@/app/providers";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
+import { PageTransition } from "@/components/shell/PageTransition";
 import { ChromeGate } from "@/components/ChromeGate";
 import { THEME_STORAGE_KEY } from "@/lib/theme";
 
@@ -69,7 +70,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         />
         <Providers initialBuyer={null}>
           <Navbar />
-          <main className="flex-1">{children}</main>
+          <main className="flex-1">
+            <PageTransition skipShell>{children}</PageTransition>
+          </main>
           <ChromeGate>
             <Footer />
           </ChromeGate>

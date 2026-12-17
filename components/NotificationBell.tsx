@@ -55,14 +55,14 @@ export function NotificationBell({ notifications, onOpen, onMarkRead, onMarkAllR
       >
         <Bell size={18} />
         {unreadCount > 0 && (
-          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-bold text-navy-950">
+          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold px-1 text-[11px] font-bold text-navy-950">
             {unreadCount > 9 ? "9+" : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-2xl border border-card-border bg-card shadow-lg">
+        <div className="anim-pop absolute right-0 top-full z-50 mt-2 w-80 max-w-[90vw] overflow-hidden rounded-2xl border border-card-border bg-card shadow-lg">
           <div className="flex items-center justify-between border-b border-card-border px-4 py-2.5">
             <span className="text-sm font-semibold text-foreground">Notifications</span>
             {unreadCount > 0 && (
@@ -92,7 +92,7 @@ export function NotificationBell({ notifications, onOpen, onMarkRead, onMarkAllR
                     {n.title}
                   </p>
                   {n.body && <p className="mt-0.5 text-xs text-foreground-muted">{n.body}</p>}
-                  <p suppressHydrationWarning className="mt-1 text-[10px] uppercase tracking-wide text-foreground-muted/70">
+                  <p suppressHydrationWarning className="mt-1 text-[11px] uppercase tracking-wide text-foreground-muted/70">
                     {formatRelativeTime(n.createdAt)}
                   </p>
                 </Link>

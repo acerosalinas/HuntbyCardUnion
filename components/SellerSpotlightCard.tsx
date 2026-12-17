@@ -39,7 +39,7 @@ export function SellerSpotlightCard({ profile, cardCount }: { profile: SellerPro
           {profile.tags.slice(0, 3).map((tag) => (
             <span
               key={tag}
-              className="rounded-full bg-navy-950 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-gold"
+              className="rounded-full bg-navy-950 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gold"
             >
               {tag}
             </span>

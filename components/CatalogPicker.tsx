@@ -124,13 +124,13 @@ export function CatalogPicker({ value, onValueChange, onPick, search, inputRef, 
                   // eslint-disable-next-line @next/next/no-img-element -- small catalog picture from the TCGdex image host
                   <img src={img} alt="" loading="lazy" className="h-20 w-14 shrink-0 rounded object-cover" />
                 ) : (
-                  <span className="flex h-20 w-14 shrink-0 items-center justify-center rounded bg-foreground/5 px-1 text-center text-[10px] leading-tight text-foreground-muted">no picture</span>
+                  <span className="flex h-20 w-14 shrink-0 items-center justify-center rounded bg-foreground/5 px-1 text-center text-[11px] leading-tight text-foreground-muted">no picture</span>
                 )}
                 <span className="min-w-0">
                   <span className="block truncate font-medium">
                     {c.name}
-                    {c.variant && <span className="ml-1.5 rounded bg-gold/15 px-1 py-px align-middle text-[10px] font-semibold text-gold-ink">{c.variant}</span>}
-                    {c.lang === "ja" && <span className="ml-1.5 rounded bg-foreground/10 px-1 py-px align-middle text-[10px] font-semibold text-foreground-muted">JP</span>}
+                    {c.variant && <span className="ml-1.5 rounded bg-gold/15 px-1 py-px align-middle text-[11px] font-semibold text-gold-ink">{c.variant}</span>}
+                    {c.lang === "ja" && <span className="ml-1.5 rounded bg-foreground/10 px-1 py-px align-middle text-[11px] font-semibold text-foreground-muted">JP</span>}
                   </span>
                   <span className="block truncate text-xs text-foreground-muted">
                     {c.setName} · #{c.number}

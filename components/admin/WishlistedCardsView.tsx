@@ -1,4 +1,6 @@
 "use client";
+import { StoreBadge } from "@/components/admin/StoreBadge";
+import type { StoreLabel } from "@/lib/storeLabels";
 import { BuyerName } from "@/components/admin/BuyerName";
 import type { BuyerAliasInfo } from "@/lib/buyerAlias";
 
@@ -17,6 +19,8 @@ export interface WishlistedItem {
   id: string;
   cardId: string;
   cardTitle: string;
+  /** Whose listing was hearted - only set for a Super Admin viewing "All stores". */
+  store?: StoreLabel | null;
   /** Every photo of the listing, first one is the cover. */
   images: string[];
   price: number;
@@ -61,7 +65,7 @@ export function WishlistedCardsView({ items, aliases = {} }: { items: Wishlisted
           </h2>
           <p className="text-sm text-foreground-muted">Cards buyers have saved to their wishlist. Mark one fulfilled and they&apos;re told it&apos;s available and to message you to claim it.</p>
         </div>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <ViewToggle mode={mode} onChange={setMode} />
           <label className="flex items-center gap-2 text-xs text-foreground-muted">
             <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} className="h-3.5 w-3.5 rounded border-card-border accent-gold" />
@@ -100,6 +104,7 @@ export function WishlistedCardsView({ items, aliases = {} }: { items: Wishlisted
                   <button type="button" onClick={() => setViewingId(w.id)} className="wrap-break-word text-left text-sm font-semibold hover:text-gold">
                     {w.cardTitle}
                   </button>
+                  <StoreBadge store={w.store} className="mt-1 w-fit" />
                   <p className="text-xs text-foreground-muted">
                     <BuyerName handle={`@${w.buyerHandle.replace(/^@/, "")}`} info={aliases[w.buyerHandle]} className="text-foreground-muted" /> · {w.createdAt.slice(0, 10)} · {formatCurrency(w.price)} · <span className="capitalize">{w.cardStatus.toLowerCase()}</span>
                   </p>
@@ -150,6 +155,7 @@ export function WishlistedCardsView({ items, aliases = {} }: { items: Wishlisted
                   <button type="button" onClick={() => setViewingId(w.id)} className="wrap-break-word text-left text-sm font-semibold hover:text-gold">
                     {w.cardTitle}
                   </button>
+                  <StoreBadge store={w.store} className="mt-1 w-fit" />
                   <p className="text-xs text-foreground-muted">
                     <BuyerName handle={`@${w.buyerHandle.replace(/^@/, "")}`} info={aliases[w.buyerHandle]} className="text-foreground-muted" /> · {w.createdAt.slice(0, 10)} · {formatCurrency(w.price)} · <span className="capitalize">{w.cardStatus.toLowerCase()}</span>
                   </p>

@@ -1,3 +1,5 @@
+import { StoreBadge } from "@/components/admin/StoreBadge";
+import type { StoreLabel } from "@/lib/storeLabels";
 import Link from "next/link";
 import { DisputeStatusBadge } from "@/components/DisputeStatusBadge";
 import { DISPUTE_REASON_LABELS } from "@/lib/disputeLabels";
@@ -6,6 +8,8 @@ import { DisputeReason, DisputeStatus } from "@/types/marketplace";
 export interface DisputeRowView {
   id: string;
   cardTitle: string;
+  /** Whose store the dispute is against - only set for a Super Admin viewing "All stores". */
+  store?: StoreLabel | null;
   reason: DisputeReason;
   status: DisputeStatus;
   createdAt: number;
@@ -34,6 +38,7 @@ export function DisputesTable({ disputes }: { disputes: DisputeRowView[] }) {
                 <Link href={`/admin/disputes/${d.id}`} className="hover:text-gold">
                   {d.cardTitle}
                 </Link>
+                <StoreBadge store={d.store} className="ml-2 align-middle" />
               </td>
               <td className="px-4 py-3 text-foreground-muted">{DISPUTE_REASON_LABELS[d.reason]}</td>
               <td className="px-4 py-3 text-foreground-muted">{new Date(d.createdAt).toLocaleDateString()}</td>

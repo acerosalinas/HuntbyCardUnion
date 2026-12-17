@@ -51,11 +51,11 @@ export function WantedCardsView({ wanted: initialWanted, aliases = {} }: { wante
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-foreground-muted">
           Cards buyers are hunting for but couldn&apos;t find listed - list one if you&apos;ve got it.
         </p>
-        <div className="flex shrink-0 items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <ViewToggle mode={mode} onChange={setMode} />
           <label className="flex items-center gap-2 text-xs text-foreground-muted">
             <input
