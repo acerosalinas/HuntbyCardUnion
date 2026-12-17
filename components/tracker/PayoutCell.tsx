@@ -221,7 +221,7 @@ function PayoutBody({ liveId, liveTitle, liveDate, recipientTag, recipientName, 
               {formatCurrency(legacy)} was handed over earlier without a card list, so some cards below may already be covered by it. Untick those.
             </p>
           )}
-          <div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border border-card-border p-2">
+          <div className="space-y-2 rounded-lg border border-card-border p-2">
             {grouped.map(([customer, list]) => (
               <div key={customer}>
                 <div className="flex justify-between text-xs font-semibold">
@@ -268,7 +268,7 @@ function PayoutBody({ liveId, liveTitle, liveDate, recipientTag, recipientName, 
       {payouts.length > 0 && (
         <div className="border-t border-card-border pt-3">
           <h4 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-foreground-muted">Handed over so far</h4>
-          <ul className="max-h-60 divide-y divide-card-border overflow-y-auto text-sm">
+          <ul className="divide-y divide-card-border text-sm">
             {payouts.map((p) => (
               <li key={p.id} className="py-1.5">
                 <div className="flex items-center gap-2">

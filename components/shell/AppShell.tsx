@@ -174,7 +174,7 @@ export function AppShell({
   const sectionTitle = variant === "tracker" ? "Live Tracker" : "Admin";
 
   const nav = (compact: boolean) => (
-    <nav aria-label={`${sectionTitle} sections`} className="flex flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
+    <nav aria-label={`${sectionTitle} sections`} className="flex flex-1 flex-col gap-4 px-3 py-3">
       {groups.map((group) => (
         <div key={group.label}>
           <p className={cn("mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wider text-foreground-muted/80", compact && "sr-only")}>{group.label}</p>
@@ -261,7 +261,7 @@ export function AppShell({
   return (
     <div className="app-shell" data-collapsed={collapsed ? "true" : "false"}>
       {/* Desktop sidebar */}
-      <aside className="app-sidebar app-sidebar-fixed fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-card-border lg:flex">
+      <aside className="app-sidebar app-sidebar-fixed fixed inset-y-0 left-0 z-40 hidden flex-col overflow-y-auto overscroll-contain border-r border-card-border lg:flex">
         <div className="flex h-14 shrink-0 items-center border-b border-card-border">{brand(collapsed)}</div>
         {nav(collapsed)}
         <button
@@ -310,7 +310,7 @@ export function AppShell({
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Close menu" className="anim-fade absolute inset-0 bg-black/60 backdrop-blur-[2px]" onClick={() => setDrawer(false)} />
-          <div className="app-sidebar anim-slide-in absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col border-r border-card-border shadow-2xl">
+          <div className="app-sidebar anim-slide-in absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col overflow-y-auto overscroll-contain border-r border-card-border shadow-2xl">
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-card-border pr-2">
               {brand(false)}
               <button type="button" onClick={() => setDrawer(false)} aria-label="Close menu" className="flex h-10 w-10 items-center justify-center rounded-lg text-foreground-muted hover:bg-foreground/5">

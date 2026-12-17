@@ -54,7 +54,7 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className={cn(
-          "glass anim-pop w-full max-w-md rounded-2xl border border-card-border p-6 shadow-2xl outline-none",
+          "glass anim-pop max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-2xl border border-card-border p-6 shadow-2xl outline-none",
           className,
         )}
       >

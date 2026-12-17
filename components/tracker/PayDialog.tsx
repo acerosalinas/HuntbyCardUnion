@@ -160,7 +160,7 @@ function PayDialogBody({ onClose, customer, balance, rates, payments, live, live
           <p className="mb-1 font-medium">
             Paying for {selectedCards.length} ticked card{selectedCards.length === 1 ? "" : "s"} · {formatCurrency(selectedLeft ?? 0)} unpaid
           </p>
-          <ul className="max-h-24 space-y-0.5 overflow-y-auto text-xs text-foreground-muted">
+          <ul className="space-y-0.5 text-xs text-foreground-muted">
             {selectedCards.map((c) => (
               <li key={c.id} className="flex justify-between gap-2">
                 <span className="truncate">{c.name}</span>
@@ -270,7 +270,7 @@ function PayDialogBody({ onClose, customer, balance, rates, payments, live, live
       {payments.length > 0 && (
         <div className="border-t border-card-border pt-3">
           <h4 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-foreground-muted">Payments so far</h4>
-          <ul className="max-h-40 divide-y divide-card-border overflow-y-auto text-sm">
+          <ul className="divide-y divide-card-border text-sm">
             {payments.map((p) => (
               <li key={p.id} className="flex items-center gap-2 py-1.5">
                 <span className="w-20 shrink-0 text-xs text-foreground-muted">{p.paidOn}</span>

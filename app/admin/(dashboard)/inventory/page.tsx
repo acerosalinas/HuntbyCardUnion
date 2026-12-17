@@ -87,9 +87,9 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
           the form still go to your own shop.
         </p>
       )}
-      {/* Wide screens: the add-listing form stays in view on the left while the listings fill the rest of the width. */}
+      {/* Wide screens: the add-listing form sits on the left and the listings fill the rest of the width. The page scrolls as one - no inner scroll areas. */}
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(26rem,32rem)_minmax(0,1fr)]">
-        <div className="xl:sticky xl:top-[4.5rem] xl:max-h-[calc(100vh-5.5rem)] xl:overflow-y-auto xl:rounded-2xl">
+        <div>
           <CollapseBelowXl label="Add a listing">
             <InventoryForm sellerProfile={sellerProfile} />
           </CollapseBelowXl>
