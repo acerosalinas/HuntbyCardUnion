@@ -90,7 +90,7 @@ export default async function HomePage() {
             <p className="text-sm text-foreground-muted">No seller spotlights yet — check back soon.</p>
           </div>
         ) : (
-          <div className="flex flex-wrap items-start justify-center gap-4">
+          <div className="mx-auto flex w-full max-w-[59.5rem] flex-wrap items-start justify-center gap-4">
             {profiles.map((profile) => (
               <SellerSpotlightCard key={profile.adminId} profile={profile} cardCount={counts.get(profile.adminId) ?? 0} />
             ))}
