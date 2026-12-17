@@ -14,8 +14,7 @@ export default async function AdminWantedPage() {
   // Not scoped per-admin (unlike Inventory/Offers/Sales Log) - a buyer's
   // "can't find it" request isn't owned by any one seller, every admin
   // should see the same shared want-list.
-  const { data } = await supabase.from("wanted_cards").select("*").order("created_at", { ascending: false });
-  const wanted = ((data as WantedCardRow[] | null) ?? []).map(wantedCardFromRow);
+  const wantedPromise = supabase.from("wanted_cards").select("*").order("created_at", { ascending: false });
 
   // Hearted listings ARE tied to a seller (the card's owner), so everyone sees the ones on their own
   // listings; a super admin sees every store's only after switching the dashboard to "All stores".
@@ -26,7 +25,8 @@ export default async function AdminWantedPage() {
     .limit(300);
   const allStores = await seesAllStores(admin);
   if (!allStores) wishlistQuery = wishlistQuery.eq("cards.admin_id", admin.id);
-  const { data: wishRows, error: wishError } = await wishlistQuery;
+  const [{ data }, { data: wishRows, error: wishError }] = await Promise.all([wantedPromise, wishlistQuery]);
+  const wanted = ((data as WantedCardRow[] | null) ?? []).map(wantedCardFromRow);
 
   let items: WishlistedItem[] = [];
   let wishlistNote: string | null = null;

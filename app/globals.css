@@ -583,3 +583,101 @@ html {
     min-height: 1.125rem;
   }
 }
+
+/* ---- 3D logo (components/Logo3D.tsx) ---- */
+.logo3d {
+  --logo-size: 280px;
+  position: relative;
+  width: var(--logo-size);
+  height: calc(var(--logo-size) * 1.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.logo3d-glow {
+  position: absolute;
+  inset: 8% 4% 14%;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--color-gold) 38%, transparent), transparent 72%);
+  filter: blur(28px);
+}
+.logo3d-float {
+  position: relative;
+  width: 100%;
+  height: var(--logo-size);
+  animation: logo3d-bob 6s ease-in-out infinite;
+}
+.logo3d-stage {
+  width: 100%;
+  height: 100%;
+  perspective: calc(var(--logo-size) * 3.2);
+}
+.logo3d-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: logo3d-spin 14s linear infinite;
+}
+.logo3d-slice {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.logo3d-edge {
+  filter: brightness(0.55) sepia(0.9) saturate(2.2) hue-rotate(-6deg);
+}
+.logo3d-shadow {
+  position: absolute;
+  bottom: 2%;
+  left: 50%;
+  width: 55%;
+  height: calc(var(--logo-size) * 0.07);
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent);
+  filter: blur(6px);
+  animation: logo3d-shadow 6s ease-in-out infinite;
+}
+@keyframes logo3d-spin {
+  from {
+    transform: rotateX(-9deg) rotateY(0deg);
+  }
+  to {
+    transform: rotateX(-9deg) rotateY(360deg);
+  }
+}
+@keyframes logo3d-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3.5%);
+  }
+}
+@keyframes logo3d-shadow {
+  0%,
+  100% {
+    transform: translateX(-50%) scaleX(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateX(-50%) scaleX(0.86);
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo3d-body {
+    animation: none;
+    transform: rotateX(-9deg) rotateY(-22deg);
+  }
+  .logo3d-float,
+  .logo3d-shadow {
+    animation: none;
+  }
+}

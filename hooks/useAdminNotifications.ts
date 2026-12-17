@@ -33,6 +33,8 @@ export function useAdminNotifications(enabled: boolean = true): AdminNotificatio
 
   const refetch = () => {
     if (!enabled) return;
+    // Server actions run one at a time and navigation waits behind them, so don't poll from a background tab.
+    if (document.visibilityState === "hidden") return;
     getMyNotifications()
       .then((data) => {
         if (mountedRef.current) setNotifications(data);

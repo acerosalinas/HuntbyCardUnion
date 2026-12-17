@@ -18,6 +18,19 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
   const supabase = createAdminClient();
   const isSuper = admin.role === "SUPER_ADMIN";
 
+  // The common scopes are known from the URL alone, so start loading the listings now instead of after the store picker's queries.
+  const known = !isSuper || !store || store === "mine" || store === "all";
+  const earlyScope = resolveInventoryScope(store, isSuper, []);
+  const cardsFor = (sc: ReturnType<typeof resolveInventoryScope>) => {
+    let q = supabase.from("cards").select("*").order("created_at", { ascending: false });
+    if (sc.kind === "mine") q = q.eq("admin_id", admin.id);
+    else if (sc.kind === "store") q = q.eq("admin_id", sc.adminId);
+    return q;
+  };
+  // Supabase query builders only run once awaited, so wrap them in a promise to start the request right away.
+  const earlyCards = known ? Promise.resolve(cardsFor(earlyScope)) : null;
+  const profilePromise = Promise.resolve(supabase.from("seller_profiles").select("*").eq("admin_id", admin.id).maybeSingle());
+
   // Super admin only: the other shops, with how many listings each has, for the picker. Counted per shop with a head
   // query (not by reading every row) so the numbers stay right past the 1000-row API limit.
   let stores: ScopeStore[] = [];
@@ -56,13 +69,9 @@ export default async function AdminInventoryPage({ searchParams }: { searchParam
     isSuper,
     stores.map((s) => s.id),
   );
-  let query = supabase.from("cards").select("*").order("created_at", { ascending: false });
-  if (scope.kind === "mine") query = query.eq("admin_id", admin.id);
-  else if (scope.kind === "store") query = query.eq("admin_id", scope.adminId);
-
   const [{ data }, { data: profileRow }] = await Promise.all([
-    query,
-    supabase.from("seller_profiles").select("*").eq("admin_id", admin.id).maybeSingle(),
+    known && scope.kind === earlyScope.kind ? earlyCards! : cardsFor(scope),
+    profilePromise,
   ]);
   const cards = ((data as CardRow[] | null) ?? []).map(cardFromRow);
   const sellerProfile = profileRow ? sellerProfileFromRow(profileRow as SellerProfileRow) : null;

@@ -15,22 +15,24 @@ export default async function AdminManagePage() {
   const db = createAdminClient();
   const ids = buyers.map((b) => b.id);
 
-  // This admin's own sub usernames for these accounts (private to them; empty until migration_buyer_aliases.sql has been run).
+  // This admin's own sub usernames for these accounts (private to them; empty until migration_buyer_aliases.sql has been run),
+  // and - only for an admin who has a Live Tracker - which of THEIR tracker customers each account is linked to. Both load at once.
   const aliases: Record<string, string> = {};
-  for (let i = 0; i < ids.length; i += 200) {
-    const { data } = await db.from("buyer_aliases").select("buyer_id, alias").eq("admin_id", me.id).in("buyer_id", ids.slice(i, i + 200));
-    for (const r of data ?? []) aliases[r.buyer_id as string] = r.alias as string;
-  }
-
-  // Only an admin who has a Live Tracker gets the link column: which of THEIR tracker customers each account is linked to.
-  let trackerLinks: Record<string, LinkTarget> | undefined;
-  if (canUseTracker(me)) {
-    trackerLinks = {};
-    for (let i = 0; i < ids.length; i += 200) {
-      const { data } = await db.from("tracker_customers").select("id, name, buyer_id").eq("owner_id", me.id).in("buyer_id", ids.slice(i, i + 200));
-      for (const r of data ?? []) trackerLinks[r.buyer_id as string] = { id: r.id as string, name: r.name as string };
-    }
-  }
+  const trackerLinks: Record<string, LinkTarget> | undefined = canUseTracker(me) ? {} : undefined;
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += 200) chunks.push(ids.slice(i, i + 200));
+  await Promise.all([
+    ...chunks.map(async (chunk) => {
+      const { data } = await db.from("buyer_aliases").select("buyer_id, alias").eq("admin_id", me.id).in("buyer_id", chunk);
+      for (const r of data ?? []) aliases[r.buyer_id as string] = r.alias as string;
+    }),
+    ...(trackerLinks
+      ? chunks.map(async (chunk) => {
+          const { data } = await db.from("tracker_customers").select("id, name, buyer_id").eq("owner_id", me.id).in("buyer_id", chunk);
+          for (const r of data ?? []) trackerLinks![r.buyer_id as string] = { id: r.id as string, name: r.name as string };
+        })
+      : []),
+  ]);
   const active = buyers.filter((b) => !b.blocked);
   const onHold = buyers.filter((b) => b.blocked);
 

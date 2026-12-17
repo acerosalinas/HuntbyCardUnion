@@ -146,6 +146,7 @@ export function AppShell({
   const pathname = usePathname() ?? "";
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  const [pending, setPending] = useState<{ href: string; from: string } | null>(null);
   const adminNotifications = useAdminNotifications(true);
 
   useEffect(() => {
@@ -169,7 +170,12 @@ export function AppShell({
   };
 
   const groups = variant === "admin" ? adminGroups(flags) : TRACKER_GROUPS;
-  const isActive = (item: NavItem) => (item.exact ? pathname === item.href : pathname.startsWith(item.href));
+  // The clicked link lights up immediately; the real path catches up when the page arrives (pending is dropped on route change).
+  const target = pending && pending.from === pathname ? pending.href : null;
+  const isActive = (item: NavItem) => {
+    const at = target ?? pathname;
+    return item.exact ? at === item.href : at.startsWith(item.href);
+  };
   const current = groups.flatMap((g) => g.items).find(isActive);
   const sectionTitle = variant === "tracker" ? "Live Tracker" : "Admin";
 
@@ -189,6 +195,7 @@ export function AppShell({
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
+                    onClick={() => item.href !== pathname && setPending({ href: item.href, from: pathname })}
                     title={compact ? item.label : undefined}
                     className={cn(
                       "group relative flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors",

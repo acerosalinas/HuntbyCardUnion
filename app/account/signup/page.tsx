@@ -3,7 +3,7 @@
 import { Suspense, useActionState, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Logo } from "@/components/Logo";
+import { AuthShell } from "@/components/AuthShell";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Button } from "@/components/ui/Button";
@@ -83,15 +83,10 @@ function SignupForm() {
 
 export default function SignupPage() {
   return (
-    <div className="mx-auto flex max-w-sm flex-col items-center gap-4 px-4 py-24">
-      <Logo src="/crdunion.png" size="lg" />
-      <h1 className="text-xl font-semibold">Create Your Account</h1>
-      <p className="text-center text-sm text-foreground-muted">
-        Used to identify your dibs, offers, and orders to the seller and admin.
-      </p>
+    <AuthShell title="Create your account" subtitle="Used to identify your dibs, offers, and orders to the seller and admin.">
       <Suspense>
         <SignupForm />
       </Suspense>
-    </div>
+    </AuthShell>
   );
 }
