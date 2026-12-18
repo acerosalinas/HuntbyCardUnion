@@ -142,7 +142,7 @@ export function AdminsList({ admins }: { admins: AdminAccount[] }) {
                       {new Date(admin.createdAt).toLocaleDateString()}
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex justify-end gap-2">
+                      <div className="flex flex-col items-stretch gap-1.5 whitespace-nowrap">
                         <Button
                           variant="outline"
                           disabled={busy}

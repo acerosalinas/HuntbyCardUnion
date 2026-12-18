@@ -128,7 +128,7 @@ export function WantedCardsView({ wanted: initialWanted, aliases = {} }: { wante
           })}
         </ul>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-3">
           {visible.map((w) => {
             const busy = pending && busyId === w.id;
             return (
@@ -158,12 +158,12 @@ export function WantedCardsView({ wanted: initialWanted, aliases = {} }: { wante
                   </p>
                   {budgetLabel(w.budgetType, w.budgetAmount) && <p className="text-xs font-semibold text-gold-ink">Budget: {budgetLabel(w.budgetType, w.budgetAmount)}</p>}
                   {w.status === "OPEN" ? (
-                    <div className="mt-auto flex gap-1.5">
+                    <div className="mt-auto flex flex-wrap gap-1.5">
                       <Button
                         variant="outline"
                         disabled={busy}
                         onClick={() => handleUpdate(w.id, "FULFILLED")}
-                        className="flex-1 px-2 py-1 text-xs"
+                        className="flex-1 whitespace-nowrap px-2 py-1 text-xs"
                       >
                         <CheckCircle2 size={12} />
                         Fulfilled
@@ -172,7 +172,7 @@ export function WantedCardsView({ wanted: initialWanted, aliases = {} }: { wante
                         variant="outline"
                         disabled={busy}
                         onClick={() => handleUpdate(w.id, "CLOSED")}
-                        className="flex-1 px-2 py-1 text-xs"
+                        className="flex-1 whitespace-nowrap px-2 py-1 text-xs"
                       >
                         <XCircle size={12} />
                         Not fulfilled

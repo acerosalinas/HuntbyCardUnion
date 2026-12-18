@@ -15,12 +15,19 @@ export function cn(...inputs: ClassValue[]) {
  * cause. Returns null (not the generic default) when nothing usable is
  * found, so the caller's own `?? "fallback"` still applies.
  */
+// Next shows this when the server restarted or dropped the connection mid-request (not when the action itself refused something).
+const DROPPED_RESPONSE = /unexpected response was received from the server|failed to fetch|load failed|networkerror/i;
+const DROPPED_RESPONSE_TEXT = "The connection to the server dropped (it may have just restarted). Wait a few seconds, check whether it went through, and try again if not.";
+
 export function extractErrorMessage(err: unknown): string | null {
-  if (err instanceof Error) return err.message;
-  if (err && typeof err === "object" && "message" in err && typeof err.message === "string" && err.message) {
-    return err.message;
-  }
-  return null;
+  const message =
+    err instanceof Error
+      ? err.message
+      : err && typeof err === "object" && "message" in err && typeof err.message === "string" && err.message
+        ? err.message
+        : null;
+  if (message && DROPPED_RESPONSE.test(message)) return DROPPED_RESPONSE_TEXT;
+  return message;
 }
 
 export function formatCurrency(amount: number): string {

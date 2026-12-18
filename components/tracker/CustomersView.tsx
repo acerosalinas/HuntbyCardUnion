@@ -72,7 +72,7 @@ export function CustomersView({ rows }: { rows: CustomerRow[] }) {
       <div className="flex justify-end">
         <RemindAllButton />
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {cards.map((c) => (
           <div key={c.label} className="rounded-2xl border border-card-border bg-card p-4">
             <span className="text-xs font-medium uppercase tracking-wide text-foreground-muted">{c.label}</span>

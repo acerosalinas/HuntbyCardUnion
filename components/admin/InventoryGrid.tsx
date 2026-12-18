@@ -86,7 +86,7 @@ export function InventoryGrid({
                     <ImageOff size={24} />
                   </div>
                 )}
-                <div className="absolute left-2 top-2 flex flex-wrap gap-1.5">
+                <div className="absolute left-2 right-2 top-2 flex flex-wrap gap-1.5">
                   {card.productType === "SEALED" ? (
                     <SealedTypeBadge sealedType={card.sealedType} />
                   ) : card.productType === "MYSTERY" ? (
@@ -104,7 +104,7 @@ export function InventoryGrid({
                     className="h-4 w-4 rounded border-card-border accent-gold"
                   />
                 </label>
-                <div className="absolute right-2 top-2 flex flex-col items-end gap-1">
+                <div className="absolute bottom-2 right-2 flex flex-col items-end gap-1">
                   <StatusBadge status={card.status} />
                   {negotiatingCardIds.has(card.id) && card.status !== "SOLD" && (
                     <Badge tone="gold">Negotiating</Badge>

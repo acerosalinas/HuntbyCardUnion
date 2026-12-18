@@ -7,6 +7,7 @@ import { CardGrid } from "@/components/CardGrid";
 import { Button } from "@/components/ui/Button";
 import { useRestorableGrid } from "@/hooks/useRestorableGrid";
 import { LiveModeStack } from "@/components/LiveModeStack";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useMarketplaceFilter } from "@/components/MarketplaceFilterProvider";
 import { SortMenu } from "@/components/SortMenu";
 import { matchesCardFilter, pinnedFirst, sortCards } from "@/lib/cardFilter";
@@ -29,7 +30,8 @@ export function SellerListingsView({
   handle: string;
 }) {
   const [view, setView] = useState<View>("grid");
-  const { query, category, rarity, pokemonType, sort, setFranchiseScope } = useMarketplaceFilter();
+  const { query: typedQuery, category, rarity, pokemonType, sort, setFranchiseScope } = useMarketplaceFilter();
+  const query = useDebouncedValue(typedQuery, 200);
 
   // A seller's own page has no /[franchise] URL segment to read, so the
   // rarity dropdown's scope has to come from elsewhere. Prefer the seller's

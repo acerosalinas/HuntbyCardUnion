@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { useRealtimeCards } from "@/hooks/useRealtimeCards";
 import { useNegotiatingCardIds } from "@/hooks/useNegotiatingCardIds";
 import { useRestorableGrid } from "@/hooks/useRestorableGrid";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { useMarketplaceFilter } from "@/components/MarketplaceFilterProvider";
 import { CardGrid } from "@/components/CardGrid";
 import { Button } from "@/components/ui/Button";
@@ -27,7 +28,8 @@ export function Marketplace({
 }) {
   const cards = useRealtimeCards(initialCards);
   const negotiatingCardIds = useNegotiatingCardIds();
-  const { query, category, rarity, pokemonType, sort, setFranchiseScope } = useMarketplaceFilter();
+  const { query: typedQuery, category, rarity, pokemonType, sort, setFranchiseScope } = useMarketplaceFilter();
+  const query = useDebouncedValue(typedQuery, 200);
 
   // Tells RarityFilter (rendered in the global Navbar) which franchise's
   // rarity tiers apply here - undefined on /marketplace (mixes every

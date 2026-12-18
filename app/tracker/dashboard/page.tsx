@@ -322,7 +322,7 @@ export default async function TrackerDashboardPage({ searchParams }: { searchPar
         </section>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-3">
         <section className={panel}>
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-semibold">Who owes you</h2>

@@ -130,7 +130,7 @@ export function WishlistedCardsView({ items, aliases = {} }: { items: Wishlisted
           })}
         </ul>
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,22rem),1fr))] gap-3">
           {visible.map((w) => {
             const busy = pending && busyId === w.id;
             return (
@@ -160,12 +160,12 @@ export function WishlistedCardsView({ items, aliases = {} }: { items: Wishlisted
                     <BuyerName handle={`@${w.buyerHandle.replace(/^@/, "")}`} info={aliases[w.buyerHandle]} className="text-foreground-muted" /> · {w.createdAt.slice(0, 10)} · {formatCurrency(w.price)} · <span className="capitalize">{w.cardStatus.toLowerCase()}</span>
                   </p>
                   {w.status === "OPEN" ? (
-                    <div className="mt-auto flex gap-1.5">
-                      <Button variant="outline" disabled={busy} onClick={() => answer(w.id, "FULFILLED")} className="flex-1 px-2 py-1 text-xs">
+                    <div className="mt-auto flex flex-wrap gap-1.5">
+                      <Button variant="outline" disabled={busy} onClick={() => answer(w.id, "FULFILLED")} className="flex-1 whitespace-nowrap px-2 py-1 text-xs">
                         <CheckCircle2 size={12} />
                         Fulfilled
                       </Button>
-                      <Button variant="outline" disabled={busy} onClick={() => answer(w.id, "CLOSED")} className="flex-1 px-2 py-1 text-xs">
+                      <Button variant="outline" disabled={busy} onClick={() => answer(w.id, "CLOSED")} className="flex-1 whitespace-nowrap px-2 py-1 text-xs">
                         <XCircle size={12} />
                         Not fulfilled
                       </Button>
