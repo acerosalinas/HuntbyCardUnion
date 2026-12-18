@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Modal } from "@/components/ui/Modal";
 import { submitOrderProof } from "@/app/account/orderProofActions";
-import { formatCurrency } from "@/lib/utils";
+import { preparePaymentProof } from "@/lib/imageNormalize";
+import { extractErrorMessage, formatCurrency } from "@/lib/utils";
 
 export interface ProofClaim {
   claimId: string;
@@ -41,15 +42,22 @@ export function OrderProofDialog({
     if (picked.size === 0) return setError("Tick at least one order.");
     setBusy(true);
     setError(null);
-    const body = new FormData();
-    body.set("claimIds", JSON.stringify([...picked]));
-    body.set("note", note);
-    body.set("proof", file);
-    const result = await submitOrderProof(body);
-    setBusy(false);
-    if (result.error) return setError(result.error);
-    onSent([...picked]);
-    onClose();
+    try {
+      const prepared = await preparePaymentProof(file);
+      if (!prepared.file) return setError(prepared.error);
+      const body = new FormData();
+      body.set("claimIds", JSON.stringify([...picked]));
+      body.set("note", note);
+      body.set("proof", prepared.file);
+      const result = await submitOrderProof(body);
+      if (result.error) return setError(result.error);
+      onSent([...picked]);
+      onClose();
+    } catch (err) {
+      setError(extractErrorMessage(err) ?? "Couldn't send the proof. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

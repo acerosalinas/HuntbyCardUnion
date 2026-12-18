@@ -1,5 +1,7 @@
 "use client";
 
+import { checkImageTypeClientSide } from "@/lib/imageAccept";
+
 // Tightened from 2000px/3MB/1.5MB after the project's Supabase Cached
 // Egress quota (5GB/month) got blown out to 17GB+ - every view of every
 // listing photo counts against it, so the actual fix is smaller files, not
@@ -137,4 +139,14 @@ export async function normalizeImageFiles(files: File[], onProgress?: (index: nu
     out.push(await withTimeout(normalizeImageFile(files[i]), NORMALIZE_TIMEOUT_MS, files[i]));
   }
   return out;
+}
+
+/**
+ * For payment screenshots: shrinks/converts the picked file (phone screenshots can be several MB, and iPhones may hand over HEIC)
+ * and checks it, so what reaches the server is always small and a readable problem is shown here instead of a failed upload.
+ */
+export async function preparePaymentProof(file: File): Promise<{ file: File; error: null } | { file: null; error: string }> {
+  const prepared = await normalizeImageFile(file);
+  const problem = checkImageTypeClientSide(prepared);
+  return problem ? { file: null, error: problem } : { file: prepared, error: null };
 }

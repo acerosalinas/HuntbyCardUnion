@@ -11,6 +11,7 @@ import { PlanEditor } from "@/components/tracker/PlanEditor";
 import { portalRequestPlan, portalSetShipping, portalSubmitClaim, portalWithdrawPlan } from "@/app/account/orders/actions";
 import type { PortalCustomer } from "@/lib/tracker/portal";
 import { catalogImageUrl } from "@/lib/pokemonCatalog";
+import { preparePaymentProof } from "@/lib/imageNormalize";
 import { cn, extractErrorMessage, formatCurrency } from "@/lib/utils";
 
 const label = "mb-1 block text-xs font-medium uppercase tracking-wide text-foreground-muted";
@@ -86,6 +87,10 @@ export function LiveOrders({ customer }: { customer: PortalCustomer }) {
     if (total <= 0) return setError("Enter the amount you paid.");
     if (!file) return setError("Attach a screenshot of your payment.");
 
+    const proofFile = file;
+    run(async () => {
+      const prepared = await preparePaymentProof(proofFile);
+      if (!prepared.file) return setError(prepared.error);
     const body = new FormData();
     body.set("customerId", customer.customerId);
     body.set("saleIds", JSON.stringify(pickedCards.map((c) => c.id)));
@@ -93,8 +98,7 @@ export function LiveOrders({ customer }: { customer: PortalCustomer }) {
     body.set("sfAmount", String(sfAmount));
     body.set("method", method);
     body.set("note", note);
-    body.set("proof", file);
-    run(async () => {
+    body.set("proof", prepared.file);
       await portalSubmitClaim(body);
       setPicked(new Set());
       setAmountText(null);

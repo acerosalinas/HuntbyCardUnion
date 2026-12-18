@@ -11,7 +11,8 @@ import { buildSchedule, lastAllowedDate, PLAN_COUNTS, validateClaimSchedule } fr
 import { redistributeAfterDownPayment } from "@/lib/tracker/installments";
 import { round2 } from "@/lib/tracker/money";
 import { formatShortDate } from "@/lib/tracker/statement";
-import { cn, formatCurrency } from "@/lib/utils";
+import { preparePaymentProof } from "@/lib/imageNormalize";
+import { cn, extractErrorMessage, formatCurrency } from "@/lib/utils";
 
 // Manila date, the same day the server uses to check "not in the past" (the shop and its buyers are in the Philippines).
 const manilaToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
@@ -158,16 +159,23 @@ export function InstallmentProofDialog({ title, claimId, suggested, most, onClos
     if (!file) return setError("Attach a screenshot of your payment.");
     setBusy(true);
     setError(null);
-    const body = new FormData();
-    body.set("claimId", claimId);
-    body.set("amount", String(value));
-    body.set("note", note);
-    body.set("proof", file);
-    const result = await submitInstallmentProof(body);
-    setBusy(false);
-    if (result.error) return setError(result.error);
-    onSent();
-    onClose();
+    try {
+      const prepared = await preparePaymentProof(file);
+      if (!prepared.file) return setError(prepared.error);
+      const body = new FormData();
+      body.set("claimId", claimId);
+      body.set("amount", String(value));
+      body.set("note", note);
+      body.set("proof", prepared.file);
+      const result = await submitInstallmentProof(body);
+      if (result.error) return setError(result.error);
+      onSent();
+      onClose();
+    } catch (err) {
+      setError(extractErrorMessage(err) ?? "Couldn't send the proof. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (

@@ -30,7 +30,7 @@ export async function validateImageFile(file: File): Promise<{ bytes: Uint8Array
     throw new Error(`${file.name}: unsupported file type`);
   }
   if (file.size > MAX_IMAGE_BYTES) {
-    throw new Error(`${file.name}: file exceeds 8MB`);
+    throw new Error(`${file.name}: file is too large (4MB max)`);
   }
 
   const bytes = new Uint8Array(await file.arrayBuffer());
