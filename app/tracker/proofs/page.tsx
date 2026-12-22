@@ -17,6 +17,9 @@ const MISSING = /tracker_payment_claims|tracker_claim_cards|schema cache|does no
 export default async function TrackerProofsPage() {
   const admin = await requireTrackerAdminOrRedirect();
   const db = createAdminClient();
+  // The full ledger is needed further down; start loading it now so it overlaps with the proof queries instead of following them.
+  const ledgerPromise = loadTrackerData(admin.id);
+  ledgerPromise.catch(() => undefined);
 
   // Everything still waiting (however old, so nothing needing review is ever hidden), plus the newest 400 reviewed ones (recent week, then the archive).
   const base = () => db.from("tracker_payment_claims").select("*").eq("owner_id", admin.id).order("created_at", { ascending: false });
@@ -65,7 +68,7 @@ export default async function TrackerProofsPage() {
   const ownerNameOf = (tag: string | null) => (tag === null ? "No owner" : (ownerLabels.find((o) => o.code === tag)?.name ?? tag));
 
   // For a proof still waiting: is any of it for cards that are already paid (by hand, or by another proof)? Confirming it would count that money twice.
-  const ledger = await loadTrackerData(admin.id);
+  const ledger = await ledgerPromise;
   const ledgerSales = new Map(ledger.sales.map((s) => [s.id, { cardName: s.cardName, amount: s.amount }]));
   const coveredBy = paymentsCoveringSales({
     sales: ledger.sales,

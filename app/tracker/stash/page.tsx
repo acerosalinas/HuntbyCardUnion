@@ -29,7 +29,8 @@ interface ClaimRow {
 
 export default async function TrackerStashPage() {
   const admin = await requireTrackerAdminOrRedirect();
-  const data = await loadTrackerData(admin.id);
+  const dataPromise = loadTrackerData(admin.id); // runs alongside the marketplace-orders query below
+  dataPromise.catch(() => undefined);
   const db = createAdminClient();
 
   // Marketplace orders the buyer chose "Stash With Us" for and that are still with us (not yet received).
@@ -41,7 +42,7 @@ export default async function TrackerStashPage() {
     .in("status", ["PENDING", "SOLD"])
     .is("received_at", null);
   if (!(await seesAllStores(admin))) query = query.eq("cards.admin_id", admin.id);
-  const { data: rows, error } = await query.limit(2000);
+  const [data, { data: rows, error }] = await Promise.all([dataPromise, query.limit(2000)]);
   if (error) throw new Error(error.message);
   const claimRows = (rows ?? []) as unknown as ClaimRow[];
 

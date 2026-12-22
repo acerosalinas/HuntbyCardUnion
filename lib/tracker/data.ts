@@ -289,10 +289,11 @@ export async function loadTrackerData(ownerId: string): Promise<TrackerData> {
   // Pictures of the catalog cards the sales were picked from (best-effort: a card without a picture just has none).
   const imageByCatalogId = new Map<string, string>();
   const catalogIds = [...new Set(saleRows.map((r) => r.catalog_card_id as string | null | undefined).filter((id): id is string => Boolean(id)))];
-  for (let i = 0; i < catalogIds.length; i += 100) {
-    const { data: pics } = await supabase.from("pokemon_catalog_cards").select("id, image_url").in("id", catalogIds.slice(i, i + 100));
-    for (const pic of pics ?? []) if (pic.image_url) imageByCatalogId.set(pic.id as string, pic.image_url as string);
-  }
+  // Batches of 100 ids run together (they used to run one after another: a long ledger meant a long queue of round trips).
+  const picBatches: string[][] = [];
+  for (let i = 0; i < catalogIds.length; i += 100) picBatches.push(catalogIds.slice(i, i + 100));
+  const picResults = await Promise.all(picBatches.map((ids) => supabase.from("pokemon_catalog_cards").select("id, image_url").in("id", ids)));
+  for (const { data: pics } of picResults) for (const pic of pics ?? []) if (pic.image_url) imageByCatalogId.set(pic.id as string, pic.image_url as string);
   const sales: TrackerSale[] = saleRows.map((r) => ({
     id: r.id as string,
     customerId: r.customer_id as string,

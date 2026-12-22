@@ -9,9 +9,12 @@ export async function selectIn<T>(
   batchSize = 100,
 ): Promise<T[]> {
   const unique = [...new Set(ids)];
+  const batches: string[][] = [];
+  for (let i = 0; i < unique.length; i += batchSize) batches.push(unique.slice(i, i + batchSize));
+  // All batches go out together (one after another made a long list cost one round trip per hundred ids); results are joined in order.
+  const results = await Promise.all(batches.map((batch) => run(batch)));
   const out: T[] = [];
-  for (let i = 0; i < unique.length; i += batchSize) {
-    const { data, error } = await run(unique.slice(i, i + batchSize));
+  for (const { data, error } of results) {
     if (error) throw new Error(error.message);
     out.push(...(data ?? []));
   }

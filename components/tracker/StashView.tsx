@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Input } from "@/components/ui/Input";
@@ -14,14 +14,72 @@ type Sort = "VALUE" | "OLDEST" | "UNPAID" | "NAME";
 
 const heldLabel = (days: number) => (days === 0 ? "today" : days === 1 ? "1 day" : `${days} days`);
 
+
+/** One customer's block. The card rows are only drawn while it is open, so a page holding thousands of cards stays light. */
+function StashGroup({ g, forceOpen }: { g: StashCustomer; forceOpen: boolean }) {
+  const [opened, setOpened] = useState(false);
+  const open = opened || forceOpen;
+  return (
+    <li>
+      <details open={open} onToggle={(e) => setOpened(e.currentTarget.open)} className="group overflow-hidden rounded-2xl border border-card-border bg-card">
+        <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 marker:hidden hover:bg-foreground/5">
+          <span className="min-w-0">
+            <span className="font-semibold">{g.name}</span>
+            {!g.customerId && <span className="ml-2 text-xs text-foreground-muted">marketplace buyer</span>}
+            <span className="block text-xs text-foreground-muted">
+              {g.cardCount} card{g.cardCount === 1 ? "" : "s"} · oldest held {heldLabel(g.oldestDays)}
+            </span>
+          </span>
+          <span className="flex items-center gap-3 text-right">
+            <span className="text-lg font-bold tabular-nums">{formatCurrency(g.total)}</span>
+            {g.unpaid > 0 ? <Badge tone="pending">{formatCurrency(g.unpaid)} unpaid</Badge> : <Badge tone="available">Paid</Badge>}
+            <ChevronDown size={16} aria-hidden="true" className="text-foreground-muted transition-transform group-open:rotate-180" />
+          </span>
+        </summary>
+        {open && (
+          <div className="border-t border-card-border">
+            {g.customerId && (
+              <div className="flex justify-end px-4 pt-2">
+                <Link href={`/tracker/customers/${g.customerId}`} className="inline-block py-2.5 text-xs text-gold-ink hover:underline">
+                  Open customer
+                </Link>
+              </div>
+            )}
+            <ul className="divide-y divide-card-border">
+              {g.items.map((i) => (
+                <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+                  {i.image && (
+                    // eslint-disable-next-line @next/next/no-img-element -- seller-supplied listing photo
+                    <img src={i.image} alt="" loading="lazy" className="h-12 w-9 shrink-0 rounded border border-card-border object-cover" />
+                  )}
+                  <span className="min-w-32 flex-1">
+                    <span className="block truncate font-medium">{i.name}</span>
+                    <span className="block truncate text-xs text-foreground-muted">{i.origin}</span>
+                  </span>
+                  <span className="font-medium tabular-nums">{formatCurrency(i.amount)}</span>
+                  {i.unpaid > 0 ? <Badge tone="pending">{formatCurrency(i.unpaid)} left</Badge> : <Badge tone="available">Paid</Badge>}
+                  {i.shipRequested && <Badge tone="gold">Wants shipping</Badge>}
+                  <span className="w-16 text-right text-xs text-foreground-muted">{heldLabel(i.heldDays)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </details>
+    </li>
+  );
+}
+
 /** Everything we hold for customers - Live Tracker cards not yet shipped or handed over, and marketplace orders stashed with us - one block per customer. */
 export function StashView({ groups }: { groups: StashCustomer[] }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("ALL");
   const [sort, setSort] = useState<Sort>("VALUE");
 
+  // The list follows the typing a beat behind, so the box itself never waits on redrawing the customers.
+  const deferredQuery = useDeferredValue(query);
   const shown = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const needle = deferredQuery.trim().toLowerCase();
     const list = groups.filter((g) => {
       if (filter === "UNPAID" && g.unpaid <= 0) return false;
       if (filter === "SHIP" && !g.items.some((i) => i.shipRequested)) return false;
@@ -35,7 +93,7 @@ export function StashView({ groups }: { groups: StashCustomer[] }) {
       NAME: (a, b) => a.name.localeCompare(b.name),
     };
     return [...list].sort(by[sort]);
-  }, [groups, query, filter, sort]);
+  }, [groups, deferredQuery, filter, sort]);
 
   const totals = useMemo(
     () => ({
@@ -106,51 +164,7 @@ export function StashView({ groups }: { groups: StashCustomer[] }) {
       ) : (
         <ul className="space-y-3">
           {shown.map((g) => (
-            <li key={g.key}>
-              <details open={Boolean(query.trim())} className="group overflow-hidden rounded-2xl border border-card-border bg-card">
-                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-3 marker:hidden hover:bg-foreground/5">
-                  <span className="min-w-0">
-                    <span className="font-semibold">{g.name}</span>
-                    {!g.customerId && <span className="ml-2 text-xs text-foreground-muted">marketplace buyer</span>}
-                    <span className="block text-xs text-foreground-muted">
-                      {g.cardCount} card{g.cardCount === 1 ? "" : "s"} · oldest held {heldLabel(g.oldestDays)}
-                    </span>
-                  </span>
-                  <span className="flex items-center gap-3 text-right">
-                    <span className="text-lg font-bold tabular-nums">{formatCurrency(g.total)}</span>
-                    {g.unpaid > 0 ? <Badge tone="pending">{formatCurrency(g.unpaid)} unpaid</Badge> : <Badge tone="available">Paid</Badge>}
-                    <ChevronDown size={16} aria-hidden="true" className="text-foreground-muted transition-transform group-open:rotate-180" />
-                  </span>
-                </summary>
-                <div className="border-t border-card-border">
-                  {g.customerId && (
-                    <div className="flex justify-end px-4 pt-2">
-                      <Link href={`/tracker/customers/${g.customerId}`} className="inline-block py-2.5 text-xs text-gold-ink hover:underline">
-                        Open customer
-                      </Link>
-                    </div>
-                  )}
-                  <ul className="divide-y divide-card-border">
-                    {g.items.map((i) => (
-                      <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-                        {i.image && (
-                          // eslint-disable-next-line @next/next/no-img-element -- seller-supplied listing photo
-                          <img src={i.image} alt="" loading="lazy" className="h-12 w-9 shrink-0 rounded border border-card-border object-cover" />
-                        )}
-                        <span className="min-w-32 flex-1">
-                          <span className="block truncate font-medium">{i.name}</span>
-                          <span className="block truncate text-xs text-foreground-muted">{i.origin}</span>
-                        </span>
-                        <span className="font-medium tabular-nums">{formatCurrency(i.amount)}</span>
-                        {i.unpaid > 0 ? <Badge tone="pending">{formatCurrency(i.unpaid)} left</Badge> : <Badge tone="available">Paid</Badge>}
-                        {i.shipRequested && <Badge tone="gold">Wants shipping</Badge>}
-                        <span className="w-16 text-right text-xs text-foreground-muted">{heldLabel(i.heldDays)}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </details>
-            </li>
+            <StashGroup key={g.key} g={g} forceOpen={Boolean(deferredQuery.trim()) && shown.length <= 6} />
           ))}
         </ul>
       )}
