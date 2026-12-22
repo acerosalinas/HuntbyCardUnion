@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { getMyNotifications, markAllNotificationsRead, markNotificationRead } from "@/app/admin/notificationActions";
 import { AppNotification } from "@/types/marketplace";
 
-const POLL_INTERVAL_MS = 15_000;
+// Each poll costs the server a sign-in check plus a database query, and every open admin tab does it. A minute is plenty for a bell, and the
+// list is refreshed the moment a tab is looked at again (below), so nothing looks stale when you come back to it.
+const POLL_INTERVAL_MS = 60_000;
 
 export interface AdminNotificationsState {
   notifications: AppNotification[];
@@ -47,9 +49,12 @@ export function useAdminNotifications(enabled: boolean = true): AdminNotificatio
     mountedRef.current = true;
     refetch();
     const interval = setInterval(refetch, POLL_INTERVAL_MS);
+    const onVisible = () => document.visibilityState === "visible" && refetch();
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       mountedRef.current = false;
       clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refetch is redefined every render but only ever needs to be (re)wired up once per enabled toggle, same as the original AdminNotificationBell
   }, [enabled]);

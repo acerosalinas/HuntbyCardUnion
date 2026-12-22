@@ -30,12 +30,15 @@ export function extractErrorMessage(err: unknown): string | null {
   return message;
 }
 
+const RELATIVE_TIME = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+// Building a number formatter is slow, and a page can format thousands of prices (the Live Tracker ledgers do), on the server and in the
+// browser. Two shared formatters are made once and reused.
+const PESO_WHOLE = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 0 });
+const PESO_CENTS = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", maximumFractionDigits: 2 });
+
 export function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat("en-PH", {
-    style: "currency",
-    currency: "PHP",
-    maximumFractionDigits: amount % 1 === 0 ? 0 : 2,
-  }).format(amount);
+  return (amount % 1 === 0 ? PESO_WHOLE : PESO_CENTS).format(amount);
 }
 
 /** Formats milliseconds remaining as "MM:SS" (or "HH:MM:SS" past an hour). */
@@ -62,7 +65,7 @@ export function buildMessengerUrl(username: string, message: string): string {
 export function formatRelativeTime(timestampMs: number): string {
   const diffSeconds = Math.round((timestampMs - Date.now()) / 1000);
   const abs = Math.abs(diffSeconds);
-  const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+  const rtf = RELATIVE_TIME;
   if (abs < 60) return rtf.format(diffSeconds, "second");
   if (abs < 3600) return rtf.format(Math.round(diffSeconds / 60), "minute");
   if (abs < 86400) return rtf.format(Math.round(diffSeconds / 3600), "hour");
