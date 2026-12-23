@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Camera, UploadCloud } from "lucide-react";
+import { UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn, extractErrorMessage } from "@/lib/utils";
 import { checkImageTypeClientSide, ACCEPTED_IMAGE_ACCEPT_ATTR } from "@/lib/imageAccept";
@@ -11,13 +11,7 @@ import { CardItem } from "@/types/marketplace";
 
 const MAX_FILES = 30;
 
-export function BulkUploadDropzone({
-  onCreated,
-  onScan,
-}: {
-  onCreated: (drafts: CardItem[]) => void;
-  onScan: () => void;
-}) {
+export function BulkUploadDropzone({ onCreated }: { onCreated: (drafts: CardItem[]) => void }) {
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
@@ -107,15 +101,9 @@ export function BulkUploadDropzone({
             Up to {MAX_FILES} images at once, any common photo format. One photo per card.
           </p>
         </div>
-        <div className="flex flex-wrap justify-center gap-2">
-          <Button type="button" variant="gold" disabled={uploading} onClick={() => inputRef.current?.click()}>
-            {uploading ? (progress ?? "Uploading...") : "Choose Photos"}
-          </Button>
-          <Button type="button" variant="outline" disabled={uploading} onClick={onScan}>
-            <Camera size={15} />
-            Scan with Camera
-          </Button>
-        </div>
+        <Button type="button" variant="gold" disabled={uploading} onClick={() => inputRef.current?.click()}>
+          {uploading ? (progress ?? "Uploading...") : "Choose Photos"}
+        </Button>
         <input
           ref={inputRef}
           type="file"

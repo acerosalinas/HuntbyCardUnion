@@ -94,9 +94,8 @@ export function RapidFillQueue({ initialDrafts }: { initialDrafts: CardItem[] })
   const isFirstRender = useRef(true);
 
   // initialDrafts is seeded into queue state only once (useState's
-  // initializer runs on mount only) - this absorbs later additions (e.g. the
-  // Bulk Upload scanner creating one draft per confirmed scan while this
-  // queue is already mounted) without resetting or clobbering any
+  // initializer runs on mount only) - this absorbs later additions (e.g. a draft
+  // created while this queue is already mounted) without resetting or clobbering any
   // in-progress edit to an entry already in the queue.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- only appends newly-arrived drafts by id-diff against initialDrafts; never touches any entry already in the queue, so there's no feedback loop or lost in-progress edit
