@@ -57,6 +57,9 @@ function ScannerSession({ onClose, onCapture }: Omit<CardScannerModalProps, "ope
   // still-open modal, since the admin has no other way to learn a confirmed
   // scan didn't actually save (see finding "Important #1").
   const [captureError, setCaptureError] = useState<string | null>(null);
+  // Why we fell back to the native picker - shown right in the fallback
+  // message since an admin testing this on a phone has no console to check.
+  const [fallbackReason, setFallbackReason] = useState<string | null>(null);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -123,7 +126,9 @@ function ScannerSession({ onClose, onCapture }: Omit<CardScannerModalProps, "ope
         // granted stream doesn't keep the camera light on.
         streamPromise.then(stopStream, () => {});
         if (!cancelled) {
+          const reason = err instanceof Error ? err.message : String(err);
           console.error("Card scanner fell back to native picker:", err);
+          setFallbackReason(reason);
           setPhase("fallback");
         }
       },
@@ -414,6 +419,7 @@ function ScannerSession({ onClose, onCapture }: Omit<CardScannerModalProps, "ope
               The live scanner isn&apos;t available on this device (camera blocked or unavailable).
               You can still take a photo with your camera app.
             </p>
+            {fallbackReason && <p className="max-w-sm text-xs text-ivory/50">Details: {fallbackReason}</p>}
             <input
               ref={fileInputRef}
               type="file"
