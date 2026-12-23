@@ -1,8 +1,10 @@
 // Perspective-corrects a detected card quad into a canonical upright
 // rectangle and runs LAB-space CLAHE (lightness only) to even out lighting
-// without touching color. Every OpenCV.js Mat/MatVector allocated here is
-// deleted before the function returns, on every exit path, matching
-// detectCard.ts's discipline since this also runs on every capture.
+// without touching color. Every OpenCV.js Mat/MatVector/CLAHE allocated
+// here is deleted before the function returns, on every exit path —
+// including if an allocation call itself throws (e.g. getPerspectiveTransform
+// on a degenerate quad) — matching detectCard.ts's discipline since this
+// also runs on every capture.
 
 import type { OpenCv } from "./opencvLoader";
 import type { Corners, Point } from "./cornerGeometry";
@@ -55,26 +57,43 @@ function correctCornerOrientation(corners: Corners): Corners {
 export function warpAndEnhanceCard(cv: OpenCv, frame: HTMLCanvasElement, corners: Corners): HTMLCanvasElement {
   const [tl, tr, br, bl] = correctCornerOrientation(corners);
 
-  const srcMat = cv.imread(frame);
-  const srcPoints = cv.matFromArray(4, 1, cv.CV_32FC2, [tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y]);
-  const dstPoints = cv.matFromArray(4, 1, cv.CV_32FC2, [
-    0, 0,
-    WARPED_CARD_WIDTH, 0,
-    WARPED_CARD_WIDTH, WARPED_CARD_HEIGHT,
-    0, WARPED_CARD_HEIGHT,
-  ]);
-  const transform = cv.getPerspectiveTransform(srcPoints, dstPoints);
-  const warpedRgba = new cv.Mat();
-  const warpedRgb = new cv.Mat();
-  const lab = new cv.Mat();
-  const labPlanes = new cv.MatVector();
-  const enhancedL = new cv.Mat();
-  const mergedLab = new cv.Mat();
-  const enhancedRgb = new cv.Mat();
-  const clahe = new cv.CLAHE(CLAHE_CLIP_LIMIT, new cv.Size(CLAHE_TILE_GRID_SIZE, CLAHE_TILE_GRID_SIZE));
-  let lChannel: ReturnType<typeof labPlanes.get> | undefined;
+  // Every allocation below — including the ones that can themselves throw,
+  // such as getPerspectiveTransform on a degenerate/near-collinear quad —
+  // happens inside this try so the finally below can never be skipped
+  // while something already allocated is left undeleted.
+  let srcMat: ReturnType<OpenCv["imread"]> | undefined;
+  let srcPoints: ReturnType<OpenCv["matFromArray"]> | undefined;
+  let dstPoints: ReturnType<OpenCv["matFromArray"]> | undefined;
+  let transform: ReturnType<OpenCv["getPerspectiveTransform"]> | undefined;
+  let warpedRgba: InstanceType<OpenCv["Mat"]> | undefined;
+  let warpedRgb: InstanceType<OpenCv["Mat"]> | undefined;
+  let lab: InstanceType<OpenCv["Mat"]> | undefined;
+  let labPlanes: InstanceType<OpenCv["MatVector"]> | undefined;
+  let enhancedL: InstanceType<OpenCv["Mat"]> | undefined;
+  let mergedLab: InstanceType<OpenCv["Mat"]> | undefined;
+  let enhancedRgb: InstanceType<OpenCv["Mat"]> | undefined;
+  let clahe: InstanceType<OpenCv["CLAHE"]> | undefined;
+  let lChannel: InstanceType<OpenCv["Mat"]> | undefined;
 
   try {
+    srcMat = cv.imread(frame);
+    srcPoints = cv.matFromArray(4, 1, cv.CV_32FC2, [tl.x, tl.y, tr.x, tr.y, br.x, br.y, bl.x, bl.y]);
+    dstPoints = cv.matFromArray(4, 1, cv.CV_32FC2, [
+      0, 0,
+      WARPED_CARD_WIDTH, 0,
+      WARPED_CARD_WIDTH, WARPED_CARD_HEIGHT,
+      0, WARPED_CARD_HEIGHT,
+    ]);
+    transform = cv.getPerspectiveTransform(srcPoints, dstPoints);
+    warpedRgba = new cv.Mat();
+    warpedRgb = new cv.Mat();
+    lab = new cv.Mat();
+    labPlanes = new cv.MatVector();
+    enhancedL = new cv.Mat();
+    mergedLab = new cv.Mat();
+    enhancedRgb = new cv.Mat();
+    clahe = new cv.CLAHE(CLAHE_CLIP_LIMIT, new cv.Size(CLAHE_TILE_GRID_SIZE, CLAHE_TILE_GRID_SIZE));
+
     cv.warpPerspective(
       srcMat,
       warpedRgba,
@@ -108,18 +127,18 @@ export function warpAndEnhanceCard(cv: OpenCv, frame: HTMLCanvasElement, corners
     cv.imshow(outputCanvas, enhancedRgb);
     return outputCanvas;
   } finally {
-    srcMat.delete();
-    srcPoints.delete();
-    dstPoints.delete();
-    transform.delete();
-    warpedRgba.delete();
-    warpedRgb.delete();
-    lab.delete();
+    srcMat?.delete();
+    srcPoints?.delete();
+    dstPoints?.delete();
+    transform?.delete();
+    warpedRgba?.delete();
+    warpedRgb?.delete();
+    lab?.delete();
     lChannel?.delete();
-    labPlanes.delete();
-    enhancedL.delete();
-    mergedLab.delete();
-    enhancedRgb.delete();
-    clahe.delete();
+    labPlanes?.delete();
+    enhancedL?.delete();
+    mergedLab?.delete();
+    enhancedRgb?.delete();
+    clahe?.delete();
   }
 }
