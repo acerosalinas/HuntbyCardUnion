@@ -14,6 +14,8 @@ import { Button } from "@/components/ui/Button";
 import { cn, extractErrorMessage } from "@/lib/utils";
 import { checkImageTypeClientSide, ACCEPTED_IMAGE_ACCEPT_ATTR } from "@/lib/imageAccept";
 import { normalizeImageFiles } from "@/lib/imageNormalize";
+import { uploadSingleCardImage } from "@/lib/uploadSingleCardImage";
+import { CardScannerModal } from "@/components/admin/CardScannerModal";
 import { FRANCHISES, getFranchiseBySlug } from "@/lib/franchises";
 import { raritiesForFranchise, DEFAULT_RARITY } from "@/lib/rarity";
 import { POKEMON_TYPES } from "@/lib/pokemonType";
@@ -182,7 +184,7 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const [scannerOpen, setScannerOpen] = useState(false);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -264,6 +266,18 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
 
   const removeImage = (url: string) => {
     setImages((prev) => prev.filter((u) => u !== url));
+  };
+
+  const handleScanCapture = async (file: File) => {
+    setError(null);
+    setUploading(true);
+    try {
+      const result = await uploadSingleCardImage(file);
+      if (result.url) setImages((prev) => [...prev, result.url]);
+      else setError(result.error);
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleSubmit = (e: FormEvent) => {
@@ -611,7 +625,7 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
           </button>
           <button
             type="button"
-            onClick={() => cameraInputRef.current?.click()}
+            onClick={() => setScannerOpen(true)}
             disabled={uploading}
             className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-card-border text-foreground-muted transition-colors hover:border-gold hover:text-gold disabled:opacity-60"
           >
@@ -627,15 +641,7 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
           onChange={handleFilesSelected}
           className="hidden"
         />
-        {/* No `multiple` - mobile camera capture hands back one photo per scan. `capture` is ignored (harmlessly falls back to the file picker) on desktop browsers that don't support it. */}
-        <input
-          ref={cameraInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          onChange={handleFilesSelected}
-          className="hidden"
-        />
+        <CardScannerModal open={scannerOpen} onClose={() => setScannerOpen(false)} onCapture={handleScanCapture} />
       </Field>
 
       <label className="flex items-center gap-2 text-sm text-foreground-muted sm:col-span-2">
