@@ -59,6 +59,7 @@ Implement Sobel edge detection and a custom quadrilateral finder, plus hand-roll
 - Light enhancement only: convert to LAB color space and apply CLAHE (contrast-limited adaptive histogram equalization) to the L channel only, then convert back — sharpens perceived detail/centering without shifting the card's actual printed colors.
 - Show the warped+enhanced result full-screen with **Retake** (discard, return to the live detection view, camera stream stays open) and **Confirm** (convert canvas to a JPEG `File`, hand it to the same per-file pipeline every other image upload already uses — `normalizeImageFile` → `checkImageTypeClientSide` → `uploadCardImages`).
 - After Confirm, the modal returns to the live detection view so the admin can immediately scan the next card; a separate **Done** control closes it. Each confirmed scan is uploaded/appended independently, so closing mid-sequence keeps whatever was already confirmed.
+- **Capture with nothing detected:** if the Capture button is tapped while no card-like quadrilateral is currently found at all, it no-ops and shows a brief "hold the card steady" hint rather than warping a stale or empty frame.
 
 **Fallback & error handling**
 - Camera permission denied, no camera available, or `getUserMedia` unsupported: show an inline message and fall back to the existing native `capture="environment"` file input (today's behavior) rather than leaving the admin stuck.
@@ -68,6 +69,8 @@ Implement Sobel edge detection and a custom quadrilateral finder, plus hand-roll
 - One new shared component, e.g. `components/admin/CardScannerModal.tsx`, taking an `onCapture(file: File)` callback.
 - Both `InventoryForm.tsx`'s "Scan" button and `BulkUploadDropzone.tsx`'s "Scan with Camera" button open this modal instead of the native capture input. A small shared helper (extracted from each component's existing `handleFilesSelected`/`handleFiles`) runs a single `File` through normalize → type-check → upload, so the scanner's output and a picked file follow identical code, and no existing upload/storage/DB logic changes.
 - New dependency: `@techstark/opencv-js`.
+- **Bulk Upload draft timing (changes existing behavior):** today, [BulkUploadDropzone.tsx](../../../components/admin/BulkUploadDropzone.tsx)'s `handleFiles` uploads every picked/captured photo first and makes one `createDraftCards` call at the end, creating all draft listings together. For the scanner, each confirmed scan instead uploads and calls `createDraftCards` for that single image immediately, firing `onCreated` per scan rather than once for the whole batch — so a draft listing exists for every card already confirmed even if the admin closes the modal before scanning more. Regular (non-scanner) multi-file picks/drops keep today's one-batch-call behavior unchanged; this per-image draft creation applies only to the scanner's confirm step.
+- **WASM loading:** no project today bundles a WASM dependency. If `@techstark/opencv-js`'s dynamic import needs a Next.js/webpack config change (e.g. enabling async WebAssembly) to load cleanly, that's an implementation detail to resolve during the build, not a change to this design.
 
 ## Left to the Builder
 
