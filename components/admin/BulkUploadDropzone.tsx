@@ -11,13 +11,18 @@ import { CardItem } from "@/types/marketplace";
 
 const MAX_FILES = 30;
 
-export function BulkUploadDropzone({ onCreated }: { onCreated: (drafts: CardItem[]) => void }) {
+export function BulkUploadDropzone({
+  onCreated,
+  onScan,
+}: {
+  onCreated: (drafts: CardItem[]) => void;
+  onScan: () => void;
+}) {
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -74,7 +79,6 @@ export function BulkUploadDropzone({ onCreated }: { onCreated: (drafts: CardItem
       setUploading(false);
       setProgress(null);
       if (inputRef.current) inputRef.current.value = "";
-      if (cameraInputRef.current) cameraInputRef.current.value = "";
     }
   };
 
@@ -107,7 +111,7 @@ export function BulkUploadDropzone({ onCreated }: { onCreated: (drafts: CardItem
           <Button type="button" variant="gold" disabled={uploading} onClick={() => inputRef.current?.click()}>
             {uploading ? (progress ?? "Uploading...") : "Choose Photos"}
           </Button>
-          <Button type="button" variant="outline" disabled={uploading} onClick={() => cameraInputRef.current?.click()}>
+          <Button type="button" variant="outline" disabled={uploading} onClick={onScan}>
             <Camera size={15} />
             Scan with Camera
           </Button>
@@ -117,15 +121,6 @@ export function BulkUploadDropzone({ onCreated }: { onCreated: (drafts: CardItem
           type="file"
           accept={ACCEPTED_IMAGE_ACCEPT_ATTR}
           multiple
-          className="hidden"
-          onChange={(e) => handleFiles(e.target.files)}
-        />
-        {/* No `multiple` - mobile camera capture hands back one photo per scan; admins scan again for the next card. `capture` is ignored (harmlessly falls back to the file picker) on desktop browsers that don't support it. */}
-        <input
-          ref={cameraInputRef}
-          type="file"
-          accept="image/*"
-          capture="environment"
           className="hidden"
           onChange={(e) => handleFiles(e.target.files)}
         />

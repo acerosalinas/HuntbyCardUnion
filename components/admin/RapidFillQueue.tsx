@@ -93,6 +93,19 @@ export function RapidFillQueue({ initialDrafts }: { initialDrafts: CardItem[] })
   const titleRef = useRef<HTMLInputElement>(null);
   const isFirstRender = useRef(true);
 
+  // initialDrafts is seeded into queue state only once (useState's
+  // initializer runs on mount only) - this absorbs later additions (e.g. the
+  // Bulk Upload scanner creating one draft per confirmed scan while this
+  // queue is already mounted) without resetting or clobbering any
+  // in-progress edit to an entry already in the queue.
+  useEffect(() => {
+    setQueue((prev) => {
+      const existingIds = new Set(prev.map((c) => c.id));
+      const fresh = initialDrafts.filter((c) => !existingIds.has(c.id));
+      return fresh.length > 0 ? [...prev, ...fresh] : prev;
+    });
+  }, [initialDrafts]);
+
   const current = queue[currentIndex] as CardItem | undefined;
   const imageLoaded = current ? loadedImageId === current.id : false;
 
