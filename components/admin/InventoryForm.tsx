@@ -177,12 +177,27 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
   const [images, setImages] = useState<string[]>(card?.images ?? []);
   // The catalog card picked for this listing, so the Live Tracker can show its marketplace price.
   const [catalogId, setCatalogId] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
+  // Count of in-flight uploads, not a boolean - the live scanner lets an
+  // admin confirm scan B while scan A's upload is still in flight, so a
+  // single "uploading" boolean would flip back to false (re-enabling Add
+  // Listing) the moment A settles even though B is still running. Every
+  // upload path (the multi-file "Add" picker and the scanner) increments
+  // before starting and decrements in a finally, so `uploading` below is
+  // true for as long as ANY upload is outstanding.
+  const [pendingUploads, setPendingUploads] = useState(0);
+  const uploading = pendingUploads > 0;
   // The photo copied in from the One Piece catalog (so a re-pick can replace it, but never a photo the seller added).
   const [onePiecePhoto, setOnePiecePhoto] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  // Running record of scan uploads that failed, not a single string - a
+  // later successful scan must never silently overwrite/clear an earlier
+  // scan's failure, or the admin would believe every confirmed scan saved
+  // when only some did. CardScannerModal already surfaces each failure
+  // inline while the scanner is open (see handleScanCapture, which throws);
+  // this is the page-level record that survives after the scanner closes.
+  const [failedScans, setFailedScans] = useState<string[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [scannerOpen, setScannerOpen] = useState(false);
 
@@ -230,7 +245,7 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
     if (!files || files.length === 0) return;
     setError(null);
 
-    setUploading(true);
+    setPendingUploads((n) => n + 1);
     try {
       // Downscale/recompress (and convert HEIC/HEIF to JPEG) before the
       // format/size check - a full-resolution phone photo needs this to
@@ -259,7 +274,7 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
     } catch (err) {
       setError(extractErrorMessage(err) ?? "Failed to upload image(s)");
     } finally {
-      setUploading(false);
+      setPendingUploads((n) => n - 1);
       target.value = "";
     }
   };
@@ -268,15 +283,27 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
     setImages((prev) => prev.filter((u) => u !== url));
   };
 
+  // Called from CardScannerModal's onCapture, which awaits this and - while
+  // the scanner is still open - surfaces a rejection inline next to
+  // Confirm/Retake (see CardScannerModal.tsx's handleConfirm). So a failure
+  // here must throw, not just setError on this page's own banner, which
+  // sits underneath the full-screen scanner and would be invisible until
+  // the admin closes it (see finding "Important #1"). Uses the shared
+  // pendingUploads counter (finding "Important #3") since the admin can
+  // confirm the next scan while this one is still uploading.
   const handleScanCapture = async (file: File) => {
-    setError(null);
-    setUploading(true);
+    setPendingUploads((n) => n + 1);
     try {
       const result = await uploadSingleCardImage(file);
-      if (result.url) setImages((prev) => [...prev, result.url]);
-      else setError(result.error);
+      if (result.url) {
+        setImages((prev) => [...prev, result.url]);
+      } else {
+        const message = result.error ?? "Failed to upload image";
+        setFailedScans((prev) => [...prev, message]);
+        throw new Error(message);
+      }
     } finally {
-      setUploading(false);
+      setPendingUploads((n) => n - 1);
     }
   };
 
@@ -347,6 +374,7 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
           // though it's already set up.
           setForm(startingForm(sellerProfile));
           setImages([]);
+          setFailedScans([]);
         }
         setSuccess(true);
         onSuccess?.();
@@ -391,9 +419,9 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
               }));
               // Fill the photo from the catalog (copied into the shop's storage) unless the seller already added their own.
               if (c.image && (images.length === 0 || (onePiecePhoto && images.length === 1 && images[0] === onePiecePhoto))) {
-                setUploading(true);
+                setPendingUploads((n) => n + 1);
                 void importCatalogPhoto(c.image).then((result) => {
-                  setUploading(false);
+                  setPendingUploads((n) => n - 1);
                   if (result.url) {
                     setOnePiecePhoto(result.url);
                     setImages([result.url]);
@@ -691,6 +719,12 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
       </label>
 
       {error && <p className="text-sm text-sold sm:col-span-2">{error}</p>}
+      {failedScans.length > 0 && (
+        <p className="text-sm text-sold sm:col-span-2">
+          {failedScans.length} scanned photo{failedScans.length > 1 ? "s" : ""} failed to save and{" "}
+          {failedScans.length > 1 ? "aren't" : "isn't"} included above (last error: {failedScans[failedScans.length - 1]}).
+        </p>
+      )}
       {success && !isEdit && <p className="text-sm text-available sm:col-span-2">Listing created.</p>}
 
       <div className="flex items-center gap-3 sm:col-span-2">

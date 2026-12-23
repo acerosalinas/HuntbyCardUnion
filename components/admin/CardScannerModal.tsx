@@ -1,6 +1,7 @@
 "use client";
 
 import { type ChangeEvent, useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Camera, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { scaleCorners, type Corners } from "@/lib/cardScanner/cornerGeometry";
@@ -12,7 +13,13 @@ import { warpAndEnhanceCard } from "@/lib/cardScanner/warpCard";
 export interface CardScannerModalProps {
   open: boolean;
   onClose: () => void;
-  onCapture: (file: File) => void;
+  /**
+   * May return a promise - awaited before the modal returns to the live
+   * camera view. A rejection is surfaced inline (near Confirm/Retake, or the
+   * fallback's Take Photo) while the modal is still open, instead of being a
+   * silent unhandled rejection the admin never sees.
+   */
+  onCapture: (file: File) => void | Promise<void>;
 }
 
 type Phase = "initializing" | "live" | "reviewing" | "fallback";
@@ -45,6 +52,11 @@ function ScannerSession({ onClose, onCapture }: Omit<CardScannerModalProps, "ope
   const [hasCard, setHasCard] = useState(false);
   const [result, setResult] = useState<HTMLCanvasElement | null>(null);
   const [confirming, setConfirming] = useState(false);
+  // Set when onCapture (the upload) rejects for the scan currently shown in
+  // review (or picked via the fallback) - shown inline, right here in the
+  // still-open modal, since the admin has no other way to learn a confirmed
+  // scan didn't actually save (see finding "Important #1").
+  const [captureError, setCaptureError] = useState<string | null>(null);
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -128,19 +140,34 @@ function ScannerSession({ onClose, onCapture }: Omit<CardScannerModalProps, "ope
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null;
     dialogRef.current?.focus();
+    // Save whatever the body's overflow already was (e.g. "hidden", set by
+    // an ancestor Modal.tsx dialog like EditListingModal) and restore that
+    // exact value on close, instead of always resetting to "" - otherwise
+    // closing the scanner over an already-open edit modal would unlock
+    // scroll on the page behind it while that modal is still open.
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      document.body.style.overflow = previousOverflow;
       opener?.focus?.();
     };
   }, []);
 
   useEffect(() => {
+    // Registered on the capture phase and stopped here (not just prevented
+    // from bubbling to React) so a single Escape press never also reaches
+    // Modal.tsx's own bubble-phase document listener when the scanner is
+    // opened from inside another dialog (e.g. EditListingModal) - otherwise
+    // one Escape would close both dialogs at once, discarding the outer
+    // form's unsaved state.
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") handleClose();
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        handleClose();
+      }
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, { capture: true });
+    return () => document.removeEventListener("keydown", onKey, { capture: true });
   }, [handleClose]);
 
   // The <video> stays mounted through "live" and "reviewing", so attaching
@@ -224,6 +251,7 @@ function ScannerSession({ onClose, onCapture }: Omit<CardScannerModalProps, "ope
   }, [phase, result]);
 
   const handleCapture = () => {
+    setCaptureError(null);
     const cv = cvRef.current;
     const video = videoRef.current;
     const corners = stabilizerRef.current.current();
@@ -254,38 +282,74 @@ function ScannerSession({ onClose, onCapture }: Omit<CardScannerModalProps, "ope
   };
 
   const handleRetake = () => {
+    setCaptureError(null);
     setResult(null);
     setPhase("live");
   };
 
+  // Awaits onCapture's upload before returning to the live view, and keeps
+  // the review (this confirmed scan's result canvas) on screen if it
+  // rejects, with the failure shown right here, so the admin sees it while
+  // the scanner is still open instead of only on a page-level banner
+  // underneath this full-screen modal (see finding "Important #1").
   const handleConfirm = () => {
     if (!result || confirming) return;
     setConfirming(true);
+    setCaptureError(null);
     result.toBlob(
       (blob) => {
-        setConfirming(false);
         if (!blob) {
+          setConfirming(false);
           showHint("Couldn't save the scan, try again");
           return;
         }
-        onCapture(new File([blob], `scan-${Date.now()}.jpg`, { type: "image/jpeg" }));
-        setResult(null);
-        setPhase("live");
+        const file = new File([blob], `scan-${Date.now()}.jpg`, { type: "image/jpeg" });
+        Promise.resolve()
+          .then(() => onCapture(file))
+          .then(() => {
+            setConfirming(false);
+            setResult(null);
+            setPhase("live");
+          })
+          .catch((err: unknown) => {
+            setConfirming(false);
+            setCaptureError(
+              err instanceof Error && err.message ? err.message : "Upload failed - try scanning again.",
+            );
+          });
       },
       "image/jpeg",
       JPEG_QUALITY,
     );
   };
 
+  // Same await-and-surface-inline treatment as handleConfirm, for the
+  // no-camera fallback path.
   const handleFilePicked = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (file) onCapture(file);
+    if (!file || confirming) return;
+    setConfirming(true);
+    setCaptureError(null);
+    Promise.resolve()
+      .then(() => onCapture(file))
+      .then(() => setConfirming(false))
+      .catch((err: unknown) => {
+        setConfirming(false);
+        setCaptureError(
+          err instanceof Error && err.message ? err.message : "Upload failed - try scanning again.",
+        );
+      });
   };
 
   const showCamera = phase === "live" || phase === "reviewing";
 
-  return (
+  // Rendered into document.body (not wherever the caller mounts us) so this
+  // fixed inset-0 overlay always covers the full viewport, even when the
+  // caller sits inside another dialog whose panel (Modal.tsx's `.glass`,
+  // which sets backdrop-filter) would otherwise become our CSS containing
+  // block and clip us to that panel's bounds (see finding "Important #2").
+  return createPortal(
     <div
       ref={dialogRef}
       role="dialog"
@@ -297,6 +361,7 @@ function ScannerSession({ onClose, onCapture }: Omit<CardScannerModalProps, "ope
       <div className="flex items-center justify-between px-4 py-3">
         <h2 className="text-base font-semibold">Scan card</h2>
         <button
+          type="button"
           onClick={handleClose}
           aria-label="Close scanner"
           className="rounded-full p-2 text-ivory/80 transition-colors hover:bg-ivory/10 hover:text-ivory"
@@ -367,34 +432,41 @@ function ScannerSession({ onClose, onCapture }: Omit<CardScannerModalProps, "ope
         )}
       </div>
 
+      {captureError && (
+        <p role="alert" className="px-4 pb-2 text-center text-sm text-sold">
+          {captureError}
+        </p>
+      )}
+
       <div className="flex items-center justify-center gap-3 px-4 py-4">
         {phase === "live" && (
-          <Button variant="gold" onClick={handleCapture} className="min-w-40">
+          <Button type="button" variant="gold" onClick={handleCapture} className="min-w-40">
             <Camera size={18} /> Capture
           </Button>
         )}
         {phase === "reviewing" && (
           <>
-            <Button variant="outline" onClick={handleRetake} className="text-ivory">
+            <Button type="button" variant="outline" onClick={handleRetake} className="text-ivory" disabled={confirming}>
               Retake
             </Button>
-            <Button variant="gold" onClick={handleConfirm} disabled={confirming}>
-              Confirm
+            <Button type="button" variant="gold" onClick={handleConfirm} disabled={confirming}>
+              {confirming ? "Saving..." : "Confirm"}
             </Button>
           </>
         )}
         {phase === "fallback" && (
           <>
-            <Button variant="gold" onClick={() => fileInputRef.current?.click()}>
-              <Camera size={18} /> Take Photo
+            <Button type="button" variant="gold" onClick={() => fileInputRef.current?.click()} disabled={confirming}>
+              <Camera size={18} /> {confirming ? "Saving..." : "Take Photo"}
             </Button>
-            <Button variant="outline" onClick={handleClose} className="text-ivory">
+            <Button type="button" variant="outline" onClick={handleClose} className="text-ivory">
               Done
             </Button>
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -99,6 +99,7 @@ export function RapidFillQueue({ initialDrafts }: { initialDrafts: CardItem[] })
   // queue is already mounted) without resetting or clobbering any
   // in-progress edit to an entry already in the queue.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- only appends newly-arrived drafts by id-diff against initialDrafts; never touches any entry already in the queue, so there's no feedback loop or lost in-progress edit
     setQueue((prev) => {
       const existingIds = new Set(prev.map((c) => c.id));
       const fresh = initialDrafts.filter((c) => !existingIds.has(c.id));
