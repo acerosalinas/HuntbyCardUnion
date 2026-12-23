@@ -118,11 +118,14 @@ function ScannerSession({ onClose, onCapture }: Omit<CardScannerModalProps, "ope
         streamRef.current = stream;
         setPhase("live");
       },
-      () => {
+      (err) => {
         // If the camera opened but OpenCV failed (or vice versa), make sure a
         // granted stream doesn't keep the camera light on.
         streamPromise.then(stopStream, () => {});
-        if (!cancelled) setPhase("fallback");
+        if (!cancelled) {
+          console.error("Card scanner fell back to native picker:", err);
+          setPhase("fallback");
+        }
       },
     );
 
