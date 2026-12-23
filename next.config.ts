@@ -9,6 +9,17 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "64mb",
     },
   },
+  turbopack: {
+    resolveAlias: {
+      // @techstark/opencv-js's bundled opencv.js has a dead `ENVIRONMENT_IS_NODE` branch that calls
+      // require("fs") / require("crypto"). That branch never runs in the browser (lib/cardScanner/opencvLoader.ts
+      // only dynamically imports this package client-side), but Turbopack still statically resolves the require
+      // calls and fails the build. Aliasing both to `false` tells Turbopack to treat them as empty modules instead
+      // of trying to resolve real Node built-ins, matching Turbopack's documented resolveAlias option.
+      fs: false,
+      crypto: false,
+    },
+  },
 };
 
 export default nextConfig;
