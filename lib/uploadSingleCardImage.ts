@@ -1,5 +1,6 @@
 import { normalizeImageFile } from "@/lib/imageNormalize";
 import { checkImageTypeClientSide } from "@/lib/imageAccept";
+import { extractErrorMessage } from "@/lib/utils";
 import { uploadCardImages } from "@/app/admin/cardActions";
 
 /**
@@ -17,6 +18,12 @@ export async function uploadSingleCardImage(
 
   const formData = new FormData();
   formData.append("files", normalized);
-  const urls = await uploadCardImages(formData);
-  return { url: urls[0], error: null };
+  try {
+    const urls = await uploadCardImages(formData);
+    const url = urls[0];
+    if (!url) return { url: null, error: "Failed to upload image" };
+    return { url, error: null };
+  } catch (err) {
+    return { url: null, error: extractErrorMessage(err) ?? "Failed to upload image" };
+  }
 }
