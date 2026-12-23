@@ -2,7 +2,7 @@
 
 import { ChangeEvent, FormEvent, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Gift, ImagePlus, Minus, Package, Plus, Sparkles, X } from "lucide-react";
+import { Camera, Gift, ImagePlus, Minus, Package, Plus, Sparkles, X } from "lucide-react";
 import { CatalogPicker } from "@/components/CatalogPicker";
 import { searchOnePieceCards, searchPokemonCards } from "@/app/catalog/actions";
 import { importCatalogPhoto } from "@/app/admin/cardActions";
@@ -184,6 +184,7 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((f) => ({ ...f, [key]: value }));
@@ -610,6 +611,16 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
             <ImagePlus size={18} />
             <span className="text-[11px]">{uploading ? "Uploading..." : "Add"}</span>
           </button>
+          {/* The phone's own camera app: take one photo and it is added here. */}
+          <button
+            type="button"
+            onClick={() => cameraInputRef.current?.click()}
+            disabled={uploading}
+            className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-card-border text-foreground-muted transition-colors hover:border-gold hover:text-gold disabled:opacity-60"
+          >
+            <Camera size={18} />
+            <span className="text-[11px]">Camera</span>
+          </button>
         </div>
         <input
           ref={fileInputRef}
@@ -619,6 +630,7 @@ export function InventoryForm({ card, sellerProfile = null, onSuccess }: Invento
           onChange={handleFilesSelected}
           className="hidden"
         />
+        <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" onChange={handleFilesSelected} className="hidden" />
       </Field>
 
       <label className="flex items-center gap-2 text-sm text-foreground-muted sm:col-span-2">

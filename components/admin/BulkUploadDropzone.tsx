@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { UploadCloud } from "lucide-react";
+import { Camera, UploadCloud } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { cn, extractErrorMessage } from "@/lib/utils";
 import { checkImageTypeClientSide, ACCEPTED_IMAGE_ACCEPT_ATTR } from "@/lib/imageAccept";
@@ -17,6 +17,7 @@ export function BulkUploadDropzone({ onCreated }: { onCreated: (drafts: CardItem
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
 
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -73,6 +74,7 @@ export function BulkUploadDropzone({ onCreated }: { onCreated: (drafts: CardItem
       setUploading(false);
       setProgress(null);
       if (inputRef.current) inputRef.current.value = "";
+      if (cameraRef.current) cameraRef.current.value = "";
     }
   };
 
@@ -101,14 +103,29 @@ export function BulkUploadDropzone({ onCreated }: { onCreated: (drafts: CardItem
             Up to {MAX_FILES} images at once, any common photo format. One photo per card.
           </p>
         </div>
-        <Button type="button" variant="gold" disabled={uploading} onClick={() => inputRef.current?.click()}>
-          {uploading ? (progress ?? "Uploading...") : "Choose Photos"}
-        </Button>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button type="button" variant="gold" disabled={uploading} onClick={() => inputRef.current?.click()}>
+            {uploading ? (progress ?? "Uploading...") : "Choose Photos"}
+          </Button>
+          {/* The phone's own camera app: take one photo, it comes straight back here. */}
+          <Button type="button" variant="outline" disabled={uploading} onClick={() => cameraRef.current?.click()}>
+            <Camera size={15} />
+            Take Photo
+          </Button>
+        </div>
         <input
           ref={inputRef}
           type="file"
           accept={ACCEPTED_IMAGE_ACCEPT_ATTR}
           multiple
+          className="hidden"
+          onChange={(e) => handleFiles(e.target.files)}
+        />
+        <input
+          ref={cameraRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
           className="hidden"
           onChange={(e) => handleFiles(e.target.files)}
         />
