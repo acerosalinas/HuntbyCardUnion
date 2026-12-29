@@ -177,8 +177,8 @@ function addressLine(c: { street: string | null; barangay: string | null; provin
   return parts.length ? parts.join(", ") : null;
 }
 
-/** Loads one admin's whole ledger. Always scoped by owner_id - the service-role client bypasses RLS, so this filter IS the access control. */
-export async function loadTrackerData(ownerId: string): Promise<TrackerData> {
+/** Loads one admin's whole ledger. Pass { images: false } from a page that never shows card pictures to skip that extra round trip. Always scoped by owner_id - the service-role client bypasses RLS, so this filter IS the access control. */
+export async function loadTrackerData(ownerId: string, opts: { images?: boolean } = {}): Promise<TrackerData> {
   const supabase = createAdminClient();
 
   // Tables added by later migrations. Each is fetched up front, IN PARALLEL with the main ledger below (they used to run one after
@@ -288,7 +288,7 @@ export async function loadTrackerData(ownerId: string): Promise<TrackerData> {
   const lives: TrackerLive[] = liveRows.map((l) => ({ id: l.id, title: l.title, liveDate: l.live_date }));
   // Pictures of the catalog cards the sales were picked from (best-effort: a card without a picture just has none).
   const imageByCatalogId = new Map<string, string>();
-  const catalogIds = [...new Set(saleRows.map((r) => r.catalog_card_id as string | null | undefined).filter((id): id is string => Boolean(id)))];
+  const catalogIds = opts.images === false ? [] : [...new Set(saleRows.map((r) => r.catalog_card_id as string | null | undefined).filter((id): id is string => Boolean(id)))];
   // Batches of 100 ids run together (they used to run one after another: a long ledger meant a long queue of round trips).
   const picBatches: string[][] = [];
   for (let i = 0; i < catalogIds.length; i += 100) picBatches.push(catalogIds.slice(i, i + 100));
