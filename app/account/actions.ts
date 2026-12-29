@@ -14,6 +14,7 @@ import { sellerWishlistRecipients, wishlistRecipients } from "@/lib/wishlistNoti
 import { allowRequest, TOO_MANY } from "@/lib/rateLimit";
 import { adminAlertText, MAX_WISHLIST_ALERTS_PER_HOUR, WishlistKind } from "@/lib/wishlistText";
 import { budgetLabel } from "@/lib/wantedBudget";
+import { loadHuntSellers } from "@/lib/huntSellers";
 
 export async function logout() {
   const supabase = await createAuthServerClient("buyer");
@@ -201,6 +202,10 @@ export async function announceWishlistAdded(kind: WishlistKind, ref: string): Pr
       // Best effort: the budget columns arrive with their own migration, so a missing column must never stop the alert.
       const { data: extra } = await db.from("wanted_cards").select("budget_amount, budget_type").eq("id", rowId).maybeSingle();
       budget = budgetLabel(extra?.budget_type as string | null | undefined, extra?.budget_amount as number | string | null | undefined);
+      // Same for the seller it was addressed to (its own migration). Only a seller who really takes requests counts; anything else falls back to the owner.
+      const { data: addressed } = await db.from("wanted_cards").select("seller_id").eq("id", rowId).maybeSingle();
+      const chosen = (addressed?.seller_id as string | null | undefined) ?? null;
+      if (chosen && (await loadHuntSellers(db)).some((s) => s.id === chosen)) sellerAdminId = chosen;
     } else {
       const { data } = await db.from("wishlists").select("id, notified_at, cards(title, admin_id)").eq("card_id", ref).eq("buyer_id", buyer.id).maybeSingle();
       if (!data || data.notified_at) return;
@@ -216,8 +221,8 @@ export async function announceWishlistAdded(kind: WishlistKind, ref: string): Pr
     const { data: claimed } = await db.from(table).update({ notified_at: new Date().toISOString() }).eq("id", rowId).is("notified_at", null).select("id").maybeSingle();
     if (!claimed) return;
 
-    // A "can't find it" request isn't any store's card, so the shop-wide list hears it; a hearted listing goes to its own seller only.
-    const { emails, adminIds } = kind === "wanted" ? await wishlistRecipients(db) : await sellerWishlistRecipients(db, sellerAdminId);
+    // A request addressed to a seller (or a hearted listing) alerts that seller only; an old request with no seller goes to the shop-wide list.
+    const { emails, adminIds } = kind === "wanted" && !sellerAdminId ? await wishlistRecipients(db) : await sellerWishlistRecipients(db, sellerAdminId);
     if (emails.length === 0 && adminIds.length === 0) return;
     const { title, body } = adminAlertText(kind, buyer.handle, cardName, budget);
 
@@ -237,5 +242,15 @@ export async function announceWishlistAdded(kind: WishlistKind, ref: string): Pr
     await sendWishlistAdminEmail({ to: emails, title, body, link: "/admin/wanted" });
   } catch (err) {
     console.error("Failed to announce wishlist entry:", err);
+  }
+}
+
+/** The sellers a buyer may ask to hunt for a card (see lib/huntSellers.ts). Empty when none are set up, so the form simply doesn't offer a choice. */
+export async function getHuntSellers(): Promise<{ id: string; name: string }[]> {
+  try {
+    if (!(await getCurrentBuyer())) return [];
+    return await loadHuntSellers(createAdminClient());
+  } catch {
+    return [];
   }
 }

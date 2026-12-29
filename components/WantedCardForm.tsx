@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { checkImageTypeClientSide, ACCEPTED_IMAGE_ACCEPT_ATTR } from "@/lib/imageAccept";
 import { normalizeImageFile } from "@/lib/imageNormalize";
-import { announceWishlistAdded, uploadWantedCardPhoto } from "@/app/account/actions";
+import { announceWishlistAdded, getHuntSellers, uploadWantedCardPhoto } from "@/app/account/actions";
 import { WantedCard, WantedCardRow, wantedCardFromRow } from "@/types/marketplace";
 
 /**
@@ -41,11 +41,14 @@ export function WantedCardForm() {
   const [error, setError] = useState<string | null>(null);
   const [wanted, setWanted] = useState<WantedCard[]>([]);
   const [loading, setLoading] = useState(true);
+  // The sellers who take hunt requests, and which one this request is for.
+  const [sellers, setSellers] = useState<{ id: string; name: string }[]>([]);
+  const [sellerId, setSellerId] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!buyer || !isSupabaseConfigured()) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- no buyer signed in, nothing to load
+       
       setLoading(false);
       return;
     }
@@ -65,6 +68,18 @@ export function WantedCardForm() {
       active = false;
     };
   }, [buyer]);
+
+  useEffect(() => {
+    let active = true;
+    void getHuntSellers().then((list) => {
+      if (!active) return;
+      setSellers(list);
+      setSellerId((current) => current || list[0]?.id || "");
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handlePhotoSelected = async (e: ChangeEvent<HTMLInputElement>) => {
     const picked = e.target.files?.[0];
@@ -110,18 +125,23 @@ export function WantedCardForm() {
     setSubmitting(true);
     try {
       const supabase = createClient();
-      const { data, error: insertError } = await supabase
+      const base = {
+        buyer_id: buyer.id,
+        buyer_handle: buyer.handle,
+        card_name: cardName.trim(),
+        photo_url: photoUrl,
+        // Only sent when a budget was given, so a request without one never depends on the budget columns.
+        ...(parsedBudget.budget ? { budget_amount: parsedBudget.budget.amount, budget_type: parsedBudget.budget.type } : {}),
+      };
+      let { data, error: insertError } = await supabase
         .from("wanted_cards")
-        .insert({
-          buyer_id: buyer.id,
-          buyer_handle: buyer.handle,
-          card_name: cardName.trim(),
-          photo_url: photoUrl,
-          // Only sent when a budget was given, so a request without one never depends on the budget columns.
-          ...(parsedBudget.budget ? { budget_amount: parsedBudget.budget.amount, budget_type: parsedBudget.budget.type } : {}),
-        })
+        .insert({ ...base, seller_id: sellerId || undefined })
         .select("*")
         .single();
+      // The seller column arrives with its own migration: until it has been run, send the request without it rather than fail.
+      if (insertError && sellerId && /seller_id|schema cache|does not exist/i.test(insertError.message)) {
+        ({ data, error: insertError } = await supabase.from("wanted_cards").insert(base).select("*").single());
+      }
       if (insertError) throw insertError;
       setWanted((prev) => [wantedCardFromRow(data as WantedCardRow), ...prev]);
       // Tell the admin about the new request (bell + email). Fire-and-forget; it never throws.
@@ -224,6 +244,22 @@ export function WantedCardForm() {
         </div>
       </form>
 
+      {sellers.length > 0 && (
+        <div>
+          <label htmlFor="wanted-seller" className="mb-1 block text-xs font-medium uppercase tracking-wide text-foreground-muted">
+            Hunt by
+          </label>
+          <Select id="wanted-seller" value={sellerId} onChange={(e) => setSellerId(e.target.value)} className="w-auto min-w-48">
+            {sellers.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </Select>
+          <p className="mt-1 text-xs text-foreground-muted">The seller who will look for this card for you.</p>
+        </div>
+      )}
+
       <div className="flex flex-wrap items-end gap-2">
         <div>
           <label htmlFor="wanted-budget-type" className="mb-1 block text-xs font-medium uppercase tracking-wide text-foreground-muted">
@@ -261,6 +297,9 @@ export function WantedCardForm() {
               {/* eslint-disable-next-line @next/next/no-img-element -- uploaded to Supabase Storage, not a local asset */}
               <img src={w.photoUrl} alt="" className="h-8 w-8 rounded object-cover" />
               <span className="max-w-32 truncate text-xs text-foreground">{w.cardName}</span>
+              {sellers.length > 1 && (sellers.find((s) => s.id === w.sellerId)?.name ?? null) && (
+                <span className="text-[11px] text-foreground-muted">for {sellers.find((s) => s.id === w.sellerId)?.name}</span>
+              )}
               {budgetLabel(w.budgetType, w.budgetAmount) && (
                 <span className="rounded-full bg-gold/15 px-1.5 py-0.5 text-[11px] font-semibold text-gold-ink">{budgetLabel(w.budgetType, w.budgetAmount)}</span>
               )}

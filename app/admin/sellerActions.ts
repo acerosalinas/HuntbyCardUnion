@@ -120,8 +120,13 @@ export async function markPricesReviewed() {
 // ---------------------------------------------------------------------------
 
 export async function updateWantedCardStatus(id: string, status: WantedCardStatus) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const supabase = createAdminClient();
+
+  // A request addressed to one seller is theirs to answer (a super admin may answer any). The column arrives with its own migration.
+  const { data: addressed } = await supabase.from("wanted_cards").select("seller_id").eq("id", id).maybeSingle();
+  const sellerId = (addressed?.seller_id as string | null | undefined) ?? null;
+  if (sellerId && sellerId !== admin.id && admin.role !== "SUPER_ADMIN") throw new Error("This request was sent to another seller.");
 
   const { data: wanted } = await supabase
     .from("wanted_cards")

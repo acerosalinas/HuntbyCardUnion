@@ -5,16 +5,25 @@ import { loadAliasInfo } from "@/lib/buyerAliasData";
 import { WishlistedCardsView, WishlistedItem } from "@/components/admin/WishlistedCardsView";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/adminAuth";
+import { loadHuntSellers } from "@/lib/huntSellers";
 import { WantedCardRow, wantedCardFromRow } from "@/types/marketplace";
 
 export default async function AdminWantedPage() {
   const admin = await requireAdmin();
   const supabase = createAdminClient();
 
-  // Not scoped per-admin (unlike Inventory/Offers/Sales Log) - a buyer's
-  // "can't find it" request isn't owned by any one seller, every admin
-  // should see the same shared want-list.
-  const wantedPromise = supabase.from("wanted_cards").select("*").order("created_at", { ascending: false });
+  // A "can't find it" request is addressed to one seller (the buyer picks who should hunt for it), so each admin sees the requests sent to them.
+  // Requests made before sellers could be chosen belong to the shop owner(s). A super admin sees every store's after switching to "All stores".
+  const allStores = await seesAllStores(admin);
+  const wantedPromise = (async () => {
+    const all = () => supabase.from("wanted_cards").select("*").order("created_at", { ascending: false });
+    if (allStores) return all();
+    const isOwner = (await loadHuntSellers(supabase)).some((s) => s.id === admin.id);
+    const mine = await all().or(isOwner ? `seller_id.eq.${admin.id},seller_id.is.null` : `seller_id.eq.${admin.id}`);
+    // Without the seller migration there is no seller_id column yet: keep the old shared list rather than an error.
+    if (mine.error && /seller_id|schema cache|does not exist/i.test(mine.error.message)) return all();
+    return mine;
+  })();
 
   // Hearted listings ARE tied to a seller (the card's owner), so everyone sees the ones on their own
   // listings; a super admin sees every store's only after switching the dashboard to "All stores".
@@ -23,7 +32,6 @@ export default async function AdminWantedPage() {
     .select("id, buyer_id, card_id, status, created_at, cards!inner(title, images, list_price, status, admin_id)")
     .order("created_at", { ascending: false })
     .limit(300);
-  const allStores = await seesAllStores(admin);
   if (!allStores) wishlistQuery = wishlistQuery.eq("cards.admin_id", admin.id);
   const [{ data }, { data: wishRows, error: wishError }] = await Promise.all([wantedPromise, wishlistQuery]);
   const wanted = ((data as WantedCardRow[] | null) ?? []).map(wantedCardFromRow);

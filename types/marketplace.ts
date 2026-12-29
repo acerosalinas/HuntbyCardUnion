@@ -578,6 +578,8 @@ export interface WantedCard {
   /** What the buyer is willing to spend ("Under ₱500" / "Over ₱500"), or null when they gave no budget. */
   budgetAmount: number | null;
   budgetType: "UNDER" | "OVER" | null;
+  /** The seller (admin account) this request is addressed to, or null for a request made before sellers could be chosen (those belong to the shop owner). */
+  sellerId: string | null;
 }
 
 export interface WantedCardRow {
@@ -590,6 +592,7 @@ export interface WantedCardRow {
   created_at: string;
   budget_amount?: number | string | null;
   budget_type?: "UNDER" | "OVER" | null;
+  seller_id?: string | null;
 }
 
 export function wantedCardFromRow(row: WantedCardRow): WantedCard {
@@ -603,6 +606,7 @@ export function wantedCardFromRow(row: WantedCardRow): WantedCard {
     createdAt: new Date(row.created_at).getTime(),
     budgetAmount: row.budget_amount === null || row.budget_amount === undefined ? null : Number(row.budget_amount),
     budgetType: row.budget_type ?? null,
+    sellerId: row.seller_id ?? null,
   };
 }
 
