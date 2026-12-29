@@ -5,7 +5,7 @@ import { loadAliasInfo } from "@/lib/buyerAliasData";
 import { WishlistedCardsView, WishlistedItem } from "@/components/admin/WishlistedCardsView";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/adminAuth";
-import { loadHuntSellers } from "@/lib/huntSellers";
+import { loadHuntOwnerIds } from "@/lib/huntSellers";
 import { WantedCardRow, wantedCardFromRow } from "@/types/marketplace";
 
 export default async function AdminWantedPage() {
@@ -18,7 +18,7 @@ export default async function AdminWantedPage() {
   const wantedPromise = (async () => {
     const all = () => supabase.from("wanted_cards").select("*").order("created_at", { ascending: false });
     if (allStores) return all();
-    const isOwner = (await loadHuntSellers(supabase)).some((s) => s.id === admin.id);
+    const isOwner = (await loadHuntOwnerIds(supabase)).includes(admin.id);
     const mine = await all().or(isOwner ? `seller_id.eq.${admin.id},seller_id.is.null` : `seller_id.eq.${admin.id}`);
     // Without the seller migration there is no seller_id column yet: keep the old shared list rather than an error.
     if (mine.error && /seller_id|schema cache|does not exist/i.test(mine.error.message)) return all();
