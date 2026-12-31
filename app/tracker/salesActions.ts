@@ -9,6 +9,7 @@ import { afterOneSold, listingNote } from "@/lib/tracker/listingStock";
 import { revalidateAdmin } from "@/app/admin/actionHelpers";
 import { queryOnePieceCatalog } from "@/lib/onepieceCatalogQuery";
 import { normalizeOwnerTag } from "@/lib/tracker/split";
+import { MAX_CARDS } from "@/lib/tracker/groupEntry";
 import { queryCatalog } from "@/lib/pokemonCatalogQuery";
 import { CardInsight, summarizeHistory } from "@/lib/tracker/wanted";
 import { refresh, money, text, parse, assertOwned, findOrCreateCustomer } from "./trackerHelpers";
@@ -110,13 +111,7 @@ export async function addSale(input: {
   const db = createAdminClient();
   await assertOwned(db, "tracker_lives", v.liveId, admin.id, "Live");
 
-  // A switched-off owner can't be given new cards (the screen doesn't offer them; this is the backstop).
-  const tag = normalizeOwnerTag(v.ownerTag);
-  if (tag) {
-    const { data: st } = await db.from("tracker_settings").select("owner_labels").eq("owner_id", admin.id).maybeSingle();
-    const labels = (Array.isArray(st?.owner_labels) ? st.owner_labels : []) as { code?: string; active?: boolean }[];
-    if (labels.find((l) => normalizeOwnerTag(l.code) === tag)?.active === false) throw new Error("That owner is switched off in Settings.");
-  }
+  await assertOwnersOn(db, admin.id, [v.ownerTag]);
 
   const customer = await findOrCreateCustomer(db, admin.id, v.customerName);
 
@@ -139,6 +134,67 @@ export async function addSale(input: {
   if (v.takeFromListingId) note = await takeOneOffListing(db, admin.id, v.takeFromListingId);
   refresh();
   return { customerId: customer.id, newCustomer: customer.created, ...(note ? { listingNote: note } : {}) };
+}
+
+/** A switched-off owner can't be given new cards (the screen doesn't offer them; this is the backstop). */
+async function assertOwnersOn(db: ReturnType<typeof createAdminClient>, adminId: string, ownerTags: (string | null | undefined)[]) {
+  const tags = ownerTags.map((t) => normalizeOwnerTag(t)).filter(Boolean);
+  if (tags.length === 0) return;
+  const { data: st } = await db.from("tracker_settings").select("owner_labels").eq("owner_id", adminId).maybeSingle();
+  const labels = (Array.isArray(st?.owner_labels) ? st.owner_labels : []) as { code?: string; active?: boolean }[];
+  if (labels.some((l) => l.active === false && tags.includes(normalizeOwnerTag(l.code)))) throw new Error("That owner is switched off in Settings.");
+}
+
+/** Several cards for one customer in one go (the camera list). One insert, so either every card is saved or none is. */
+export async function addSales(input: {
+  liveId: string;
+  customerName: string;
+  forShipping: boolean;
+  rows: { cardName: string; amount: number; ownerTag: string; catalogCardId?: string | null }[];
+}): Promise<{ customerId: string; newCustomer: boolean }> {
+  const admin = await requireTrackerAdmin();
+  const v = parse(
+    z.object({
+      liveId: z.string().uuid("Pick a live first."),
+      customerName: text(120).min(1, "Enter the customer's name."),
+      forShipping: z.boolean(),
+      rows: z
+        .array(
+          z.object({
+            cardName: text(200).min(1, "Enter the card name."),
+            amount: money,
+            ownerTag: z.string().trim().min(1, "Choose who owns each card.").max(8),
+            catalogCardId: z.string().trim().max(60).nullish(),
+          }),
+        )
+        .min(1, "Add at least one card.")
+        .max(MAX_CARDS, `Add at most ${MAX_CARDS} cards at a time.`),
+    }),
+    input,
+  );
+  const db = createAdminClient();
+  await assertOwned(db, "tracker_lives", v.liveId, admin.id, "Live");
+  await assertOwnersOn(db, admin.id, v.rows.map((r) => r.ownerTag));
+
+  const customer = await findOrCreateCustomer(db, admin.id, v.customerName);
+  // One insert would give every row the same created_at, and payments cover the oldest card first: step 1 ms per row to keep the typed order.
+  const now = Date.now();
+  const { error } = await db.from("tracker_sales").insert(
+    v.rows.map((r, i) => ({
+      created_at: new Date(now + i).toISOString(),
+      owner_id: admin.id,
+      customer_id: customer.id,
+      live_id: v.liveId,
+      card_name: r.cardName,
+      amount: r.amount,
+      for_shipping: v.forShipping,
+      owner_tag: normalizeOwnerTag(r.ownerTag),
+      ...(r.catalogCardId ? { catalog_card_id: r.catalogCardId } : {}),
+    })),
+  );
+  if (error) throw new Error(error.message);
+  refresh();
+  return { customerId: customer.id, newCustomer: customer.created };
 }
 
 /** One unit off the seller's own available listing, guarded so a buyer reserving it at the same moment can't be oversold. Returns the message to show. */

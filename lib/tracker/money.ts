@@ -1,3 +1,6 @@
+/** The largest price or payment the server accepts. */
+export const MAX_AMOUNT = 10_000_000;
+
 /** Rounds to centavos so float drift (0.1 + 0.2) never leaks into a balance. */
 export function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
