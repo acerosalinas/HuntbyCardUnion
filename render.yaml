@@ -1,0 +1,38 @@
+# Render Blueprint: in the Render Dashboard choose New > Blueprint and pick this repo.
+# Render asks for every "sync: false" value when you create it; secrets never live in this file.
+# Pick the region closest to your Supabase project before creating (Render's default is Oregon).
+services:
+  - type: web
+    name: card-union
+    runtime: node
+    plan: starter # smallest always-on plan (free sleeps when idle); both have 512 MB, so use standard (2 GB) if builds or bulk uploads run out of memory
+    branch: main
+    buildCommand: npm ci && npm run build
+    startCommand: npm start # next start listens on Render's PORT
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEXT_PUBLIC_SUPABASE_URL # baked in at build time; redeploy after changing
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY # baked in at build time; redeploy after changing
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_WEBHOOK_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_PUBLIC_URL
+        sync: false
+      # Optional: NEXT_PUBLIC_NEXT_DROP_AT, TRACKER_ALLOWED_EMAILS, WISHLIST_NOTIFY_EMAILS, ERROR_WEBHOOK_URL.
+      # Add them in the service's Environment tab when you need them.

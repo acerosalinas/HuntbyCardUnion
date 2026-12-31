@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, KeyboardEvent, useMemo, useRef, useState, useTransition } from "react";
-import { Bell, Check, ClipboardCopy, Pencil, Plus, QrCode, Trash2, Truck, UserPlus, Wallet, X } from "lucide-react";
+import { Bell, Camera, Check,ClipboardCopy, Pencil, Plus, QrCode, Trash2, Truck, UserPlus, Wallet, X } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -13,6 +13,7 @@ import { notifyLiveCustomers } from "@/app/tracker/noticeActions";
 import { ShipDialog } from "@/components/tracker/ShipDialog";
 import { PayDialog } from "@/components/tracker/PayDialog";
 import { ShippingFeeToggle } from "@/components/tracker/ShippingFeeToggle";
+import { PhotoSaleDialog } from "@/components/tracker/PhotoSaleDialog";
 import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { buildInvoiceText } from "@/lib/tracker/invoice";
 import { CatalogPicker } from "@/components/CatalogPicker";
@@ -89,6 +90,9 @@ export function EntryView({ franchise, liveId, lives, customers, sales, totalsBy
   const [takeFrom, setTakeFrom] = useState("");
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
+  // The camera button: the phone's own camera hands the picture back to this input.
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
 
   const [newLiveTitle, setNewLiveTitle] = useState("");
   const [newLiveDate, setNewLiveDate] = useState(todayLocal);
@@ -643,6 +647,30 @@ export function EntryView({ franchise, liveId, lives, customers, sales, totalsBy
                   </Badge>
                 ))}
             </div>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={() => {
+                if (!customerName.trim()) return setError("Enter the customer's name first, then take the photo.");
+                setError(null);
+                cameraRef.current?.click();
+              }}
+            >
+              <Camera size={14} /> Camera
+            </Button>
+            {/* `capture` opens the camera on a phone; a computer shows the file picker instead. */}
+            <input
+              ref={cameraRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => {
+                setPhoto(e.target.files?.[0] ?? null);
+                // Cleared so the same picture can be chosen again.
+                e.target.value = "";
+              }}
+            />
           </div>
           <div className="mt-3 border-t border-card-border pt-3">
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Add card for owner">
@@ -673,6 +701,23 @@ export function EntryView({ franchise, liveId, lives, customers, sales, totalsBy
         <p className="rounded-2xl border border-dashed border-card-border py-10 text-center text-sm text-foreground-muted">
           Create your first live above to start entering sales.
         </p>
+      )}
+
+      {live && (
+        <PhotoSaleDialog
+          photo={photo}
+          onClose={() => setPhoto(null)}
+          onAdded={(message) => {
+            setPhoto(null);
+            setError(null);
+            setNotice(message);
+          }}
+          liveId={live.id}
+          customerName={customerName}
+          forShipping={forShipping}
+          onePiece={onePiece}
+          ownerLabels={ownerLabels}
+        />
       )}
 
       {/* This live's sales */}

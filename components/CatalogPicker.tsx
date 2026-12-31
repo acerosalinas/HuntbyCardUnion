@@ -77,6 +77,8 @@ export function CatalogPicker({ value, onValueChange, onPick, search, inputRef, 
       e.preventDefault();
       pick(matches[Math.min(highlight, matches.length - 1)]);
     } else if (e.key === "Escape") {
+      // Handled here: a dialog around the box must not close as well.
+      e.preventDefault();
       setOpen(false);
     }
   };

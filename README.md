@@ -270,6 +270,10 @@ Worth knowing about before treating this as fully production-hardened:
   (sales, customers, payments, shipping, settings, plans, notices) with shared helpers in `trackerHelpers.ts`; the
   admin actions are split the same way in `app/admin/*Actions.ts` and `actionHelpers.ts`. Pure logic (payment
   allocation, matching, ranking) is in `lib/tracker/` and is unit tested.
+- Enter Sales, with a live and a customer name: **Camera** takes or picks a photo; type each card's name (catalog
+  search), price and owner beside it, then **Add N cards** saves them together (up to 100, using the form's for-shipping
+  setting). The photo is not uploaded or stored, cards are not recognised automatically, and no stock is taken off
+  marketplace listings. No database migration needed.
 - The shared card catalog (`pokemon_catalog_cards`) feeds the card pickers in the tracker, the inventory form and
   wanted cards. Fill and refresh it with the scripts in `scripts/` (they read `.env.local`, or the same variables from
   the environment):

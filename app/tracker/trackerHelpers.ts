@@ -2,6 +2,7 @@ import "server-only";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { MAX_AMOUNT } from "@/lib/tracker/money";
 
 // Every action here derives the owner from the signed-in admin's session and
 // filters every query by it. The service-role client bypasses RLS, so these
@@ -14,7 +15,7 @@ export function refresh() {
 
 export type Db = ReturnType<typeof createAdminClient>;
 
-export const money = z.number().finite().min(0).max(10_000_000);
+export const money = z.number().finite().min(0).max(MAX_AMOUNT);
 export const text = (max: number) => z.string().trim().max(max);
 
 export function parse<T>(schema: z.ZodType<T>, input: unknown): T {
