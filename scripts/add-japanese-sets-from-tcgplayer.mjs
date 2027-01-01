@@ -11,7 +11,8 @@
 // prints exactly what would merge and how many cards would be removed.
 //
 // Order: scripts/import-pokemon-catalog.mjs --lang=ja, then scripts/add-japanese-cards-from-tcgplayer.mjs, then this.
-// Safe to re-run: existing cards are never overwritten (only their search text is widened), new ones are added.
+// Safe to re-run: existing cards are never overwritten (only their search text is widened and a missing set total filled
+// in), new ones are added.
 //
 // Usage:
 //   node scripts/add-japanese-sets-from-tcgplayer.mjs --dry-run     (count and show a sample, write nothing)
@@ -20,6 +21,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
+import { printedTotal } from "./printedTotal.mjs";
 
 let envText = "";
 try {
@@ -86,11 +88,15 @@ const tcgdexSets = await getJson(`${TCGDEX}/sets`);
 const tcgdexCodes = new Set(tcgdexSets.map((s) => letters(s.id)));
 
 // ---- what the catalog has now
+// set_official comes from migration_pokemon_catalog_set_total.sql; without it everything else still works.
+const { error: totalError } = await supabase.from("pokemon_catalog_cards").select("set_official").limit(1);
+const hasSetTotal = !(totalError && /set_official/.test(totalError.message));
+if (!hasSetTotal) console.warn("No set_official column: run supabase/migration_pokemon_catalog_set_total.sql. Writing without set totals.");
 const have = new Map();
 for (let from = 0; ; from += 1000) {
   const { data, error } = await supabase
     .from("pokemon_catalog_cards")
-    .select("id, lang, name, set_id, set_name, local_id, image_url, set_release, search")
+    .select(`id, lang, name, set_id, set_name, local_id, image_url, set_release, search${hasSetTotal ? ", set_official" : ""}`)
     .eq("lang", "ja")
     .order("id")
     .range(from, from + 999);
@@ -128,7 +134,7 @@ const cache = new Map();
 async function cardsOf(group) {
   if (cache.has(group.groupId)) return cache.get(group.groupId);
   const products = (await getJson(`${TCGCSV}/${group.groupId}/products`).catch(() => ({ results: [] }))).results;
-  const numbered = new Map(); // normalised number -> { raw, name, image, plain }
+  const numbered = new Map(); // normalised number -> { raw, total, name, image, plain }
   const unnumbered = new Map(); // lower-case name -> { id, name, image, plain }
   for (const p of products) {
     const num = p.extendedData?.find((e) => e.name === "Number")?.value;
@@ -140,7 +146,7 @@ async function cardsOf(group) {
       const raw = String(num).split("/")[0].trim();
       const k = stripZeros(raw);
       const cur = numbered.get(k);
-      if (!cur || (entry.plain && !cur.plain)) numbered.set(k, { ...entry, raw });
+      if (!cur || (entry.plain && !cur.plain)) numbered.set(k, { ...entry, raw, total: printedTotal(num) });
     } else {
       const k = entry.name.toLowerCase();
       const cur = unnumbered.get(k);
@@ -164,6 +170,7 @@ let added = 0;
 let setsAdded = 0;
 let mergedSets = 0;
 let mergedAdded = 0;
+let totalled = 0;
 const mergeLog = [];
 const toDelete = []; // { rows, mergeInto }: copies an earlier run added that turned out to be an existing set
 const englishFor = new Map(); // set id -> { rest, size }: the English name of the TCGplayer set merged into it
@@ -176,6 +183,15 @@ async function flush(force = false) {
     const { error } = await supabase.from("pokemon_catalog_cards").upsert(batch, { onConflict: "id" });
     if (error) throw new Error(error.message);
   }
+}
+
+/** Gives a card that is already in the catalog its set total, if it has none. */
+function fillTotal(id, total) {
+  const row = have.get(id);
+  if (!hasSetTotal || !row || row.set_official != null || total == null) return;
+  row.set_official = total; // on the row itself, so phase 2 writes it back unchanged
+  upserts.push(row);
+  totalled++;
 }
 
 for (let i = 0; i < todo.length; i += 6) {
@@ -223,8 +239,9 @@ for (let i = 0; i < todo.length; i += 6) {
       const info = setInfo.get(mergeInto);
       let m = 0;
       for (const [k, entry] of numbered) {
-        if (info.numbers.has(k)) continue;
         const id = `ja:${mergeInto}-${entry.raw}`;
+        fillTotal(id, entry.total);
+        if (info.numbers.has(k)) continue;
         info.numbers.add(k);
         if (have.has(id)) continue;
         upserts.push({
@@ -236,6 +253,7 @@ for (let i = 0; i < todo.length; i += 6) {
           local_id: entry.raw,
           image_url: entry.image,
           set_release: info.set_release,
+          ...(hasSetTotal && { set_official: entry.total }),
           search: searchText([entry.name, info.set_name, p.rest, entry.raw]),
         });
         info.names.add(entry.name.toLowerCase());
@@ -258,6 +276,7 @@ for (let i = 0; i < todo.length; i += 6) {
           local_id: "-",
           image_url: entry.image,
           set_release: info.set_release,
+          ...(hasSetTotal && { set_official: null }),
           search: searchText([entry.name, info.set_name, p.rest]),
         });
         m++;
@@ -283,11 +302,13 @@ for (let i = 0; i < todo.length; i += 6) {
       local_id: localId,
       image_url: entry.image,
       set_release: release,
+      ...(hasSetTotal && { set_official: entry.total ?? null }),
       search: searchText([entry.name, setName, p.rest !== setName ? p.rest : null, localId === "-" ? null : localId]),
     });
     let n = 0;
     for (const [, entry] of numbered) {
       const id = `ja:${setId}-${entry.raw}`;
+      fillTotal(id, entry.total);
       if (have.has(id)) continue;
       const row = mk(id, entry, entry.raw);
       upserts.push(row);
@@ -316,6 +337,8 @@ if (odd.size > 0) console.log(`Names that still look odd (check these):\n  ${[..
 
 console.log(`Merged: ${mergedSets} TCGplayer sets are the same product as a set already here; ${mergedAdded} missing cards ${dryRun ? "would be " : ""}added to those sets.`);
 if (mergeLog.length > 0) console.log(`  ${mergeLog.slice(0, 40).join("\n  ")}${mergeLog.length > 40 ? `\n  ...and ${mergeLog.length - 40} more` : ""}`);
+
+if (hasSetTotal) console.log(`Set totals ${dryRun ? "that would be " : ""}filled on existing cards: ${totalled}.`);
 
 // ---- Clean up: copies of those sets that an earlier run added as separate sets
 const deletedIds = new Set();

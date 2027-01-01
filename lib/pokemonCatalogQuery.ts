@@ -1,9 +1,39 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CATALOG_MAX_RESULTS, CatalogCard, catalogSearchAttempts, parseCatalogQuery, rankCatalogMatches } from "@/lib/pokemonCatalog";
+import { Found, Lang, lookupPokemon } from "@/lib/tracker/numberLookup";
 
 function escapeLike(value: string) {
   return value.replace(/[\\%_]/g, (c) => `\\${c}`);
+}
+
+const COLUMNS = "id, name, set_name, local_id, image_url, lang, set_release";
+
+function toCard(r: Record<string, unknown>): CatalogCard {
+  return {
+    id: r.id as string,
+    name: r.name as string,
+    setName: r.set_name as string,
+    number: r.local_id as string,
+    image: (r.image_url as string | null) ?? null,
+    lang: (r.lang as string | null) ?? "en",
+    year: typeof r.set_release === "string" && /^\d{4}/.test(r.set_release) ? Number(r.set_release.slice(0, 4)) : null,
+  };
+}
+
+/** Cards carrying a printed collector number ("025/165"), newest set first. Throws if the catalog can't be read. */
+export function queryPokemonNumber(code: string, lang: Lang): Promise<Found<CatalogCard>> {
+  const db = createAdminClient();
+  return lookupPokemon(code, async ({ localIds, total, limit }) => {
+    let q = db.from("pokemon_catalog_cards").select(COLUMNS).eq("lang", lang).in("local_id", localIds).order("set_release", { ascending: false, nullsFirst: false }).limit(limit);
+    if (total === null) q = q.is("set_official", null);
+    else if (total !== "any") q = q.eq("set_official", total);
+    const { data, error } = await q;
+    // set_official comes from migration_pokemon_catalog_set_total.sql, which may not have been run yet.
+    if (error && /set_official/.test(error.message)) return null;
+    if (error) throw new Error(error.message);
+    return (data ?? []).map(toCard);
+  });
 }
 
 /**
@@ -23,7 +53,7 @@ export async function queryCatalog(query: string): Promise<{ cards: CatalogCard[
     const read = (oldestFirst: boolean, limit: number) => {
       let q = db
         .from("pokemon_catalog_cards")
-        .select("id, name, set_name, local_id, image_url, lang, set_release")
+        .select(COLUMNS)
         .eq("lang", lang)
         .order("set_release", { ascending: oldestFirst, nullsFirst: false })
         .limit(limit);
@@ -47,17 +77,7 @@ export async function queryCatalog(query: string): Promise<{ cards: CatalogCard[
       const extra = rankCatalogMatches((oldest ?? []).filter((r) => !taken.has(r.id)), typed.join(" ")).slice(0, RESERVE_OLDEST);
       shown = [...head, ...extra];
     }
-    return {
-      cards: shown.map((r) => ({
-        id: r.id as string,
-        name: r.name as string,
-        setName: r.set_name as string,
-        number: r.local_id as string,
-        image: (r.image_url as string | null) ?? null,
-        lang: (r.lang as string | null) ?? "en",
-        year: typeof r.set_release === "string" && /^\d{4}/.test(r.set_release) ? Number(r.set_release.slice(0, 4)) : null,
-      })),
-    };
+    return { cards: shown.map(toCard) };
   }
   return { cards: [] };
 }
