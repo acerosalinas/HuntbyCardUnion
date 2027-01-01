@@ -3,6 +3,7 @@
 // energy, which TCGdex only names in Japanese. This script:
 //   - adds Japanese cards the catalog is missing (trainers, energy, cards TCGdex lacks), with English names
 //   - gives cards without a picture one (cards that already have a picture are left alone)
+//   - gives cards without a set total one (the "165" in "025/165", used to match numbers read off a photo)
 // Run scripts/import-pokemon-catalog.mjs --lang=ja first. Safe to re-run.
 //
 // Usage:
@@ -12,6 +13,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
+import { setTotal } from "./printedTotal.mjs";
 
 // Local runs read .env.local; a scheduler (GitHub Actions) provides the same values as environment variables.
 let envText = "";
@@ -102,11 +104,15 @@ async function cardsOf(group) {
 }
 
 // ---- what the catalog has now
+// set_official comes from migration_pokemon_catalog_set_total.sql; without it everything else still works.
+const { error: totalError } = await supabase.from("pokemon_catalog_cards").select("set_official").limit(1);
+const hasSetTotal = !(totalError && /set_official/.test(totalError.message));
+if (!hasSetTotal) console.warn("No set_official column: run supabase/migration_pokemon_catalog_set_total.sql. Writing without set totals.");
 const have = new Map();
 for (let from = 0; ; from += 1000) {
   const { data, error } = await supabase
     .from("pokemon_catalog_cards")
-    .select("id, name, lang, set_id, set_name, local_id, image_url, set_release, search")
+    .select(`id, name, lang, set_id, set_name, local_id, image_url, set_release, search${hasSetTotal ? ", set_official" : ""}`)
     .eq("lang", "ja")
     .order("id")
     .range(from, from + 999);
@@ -116,16 +122,24 @@ for (let from = 0; ; from += 1000) {
 }
 console.log(`${have.size} Japanese cards in the catalog${dryRun ? " (dry run)" : ""}.`);
 
+const noTotal = new Map(); // set id -> its cards with no set total yet
+if (hasSetTotal) {
+  for (const r of have.values()) if (r.set_official == null) noTotal.set(r.set_id, [...(noTotal.get(r.set_id) ?? []), r]);
+}
+
 const sets = (await getJson(`${TCGDEX}/sets`)).filter((s) => !onlySet || s.id === onlySet);
 let added = 0;
 let pictured = 0;
+let totalled = 0;
 const unmatched = [];
-const upserts = [];
+const upserts = new Map(); // by id: a card can need both a total and a picture, and one write may not hold it twice
 
 async function flush(force = false) {
-  if (dryRun || (!force && upserts.length < 500)) return;
-  while (upserts.length > 0) {
-    const batch = upserts.splice(0, 500);
+  if (dryRun || (!force && upserts.size < 500)) return;
+  const rows = [...upserts.values()];
+  upserts.clear();
+  while (rows.length > 0) {
+    const batch = rows.splice(0, 500);
     const { error } = await supabase.from("pokemon_catalog_cards").upsert(batch, { onConflict: "id" });
     if (error) throw new Error(error.message);
   }
@@ -136,6 +150,12 @@ for (let i = 0; i < sets.length; i += 4) {
   for (const set of details) {
     if (!set) continue;
     const cards = set.cards ?? [];
+    const official = setTotal(set);
+    for (const r of official !== null ? (noTotal.get(set.id) ?? []) : []) {
+      r.set_official = official;
+      upserts.set(r.id, r);
+      totalled++;
+    }
     const mine = cards.map((c) => have.get(`ja:${c.id}`)).filter(Boolean);
 
     // The TCGplayer set: the one with the same code, otherwise the one released the same day whose card names agree.
@@ -179,6 +199,7 @@ for (let i = 0; i < sets.length; i += 4) {
       local_id: localId,
       image_url: image,
       set_release: typeof set.releaseDate === "string" && /^\d{4}-\d{2}-\d{2}/.test(set.releaseDate) ? set.releaseDate.slice(0, 10) : null,
+      ...(hasSetTotal && { set_official: official }),
       search: searchText([name, set.id, localId]),
     });
 
@@ -197,11 +218,11 @@ for (let i = 0; i < sets.length; i += 4) {
           if (nameCount.get(nm) === 1 && myCount.get(nm) === 1) image = named.find((e) => e.name.toLowerCase() === nm)?.image ?? null;
         }
         if (image) {
-          upserts.push({ ...current, image_url: image });
+          upserts.set(id, { ...current, image_url: image });
           pictured++;
         }
       } else if (entry) {
-        upserts.push(row(id, entry.name, String(c.localId), c.image ?? entry.image));
+        upserts.set(id, row(id, entry.name, String(c.localId), c.image ?? entry.image));
         added++;
       }
     }
@@ -210,7 +231,7 @@ for (let i = 0; i < sets.length; i += 4) {
       if (seen.has(k)) continue;
       const id = `ja:${set.id}-${entry.raw}`;
       if (have.has(id)) continue;
-      upserts.push(row(id, entry.name, entry.raw, entry.image));
+      upserts.set(id, row(id, entry.name, entry.raw, entry.image));
       added++;
     }
     await flush();
@@ -218,5 +239,5 @@ for (let i = 0; i < sets.length; i += 4) {
   process.stdout.write(`\r${Math.min(i + 4, sets.length)}/${sets.length} sets   +${added} new cards   +${pictured} pictures      `);
 }
 await flush(true);
-console.log(`\nDone. ${added} cards ${dryRun ? "would be " : ""}added, ${pictured} pictures ${dryRun ? "would be " : ""}filled.`);
+console.log(`\nDone. ${added} cards ${dryRun ? "would be " : ""}added, ${pictured} pictures and ${totalled} set totals ${dryRun ? "would be " : ""}filled.`);
 if (unmatched.length > 0) console.log(`No TCGplayer match for ${unmatched.length} set(s): ${unmatched.join(", ")}`);

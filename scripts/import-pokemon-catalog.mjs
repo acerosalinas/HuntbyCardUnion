@@ -14,6 +14,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "fs";
+import { setTotal } from "./printedTotal.mjs";
 
 // Local runs read .env.local; a scheduler (GitHub Actions) provides the same values as environment variables.
 let envText = "";
@@ -88,6 +89,8 @@ console.log(`${wanted.length} ${LANG} set(s) to read${dryRun ? " (dry run)" : ""
 
 let total = 0;
 let written = 0;
+// Cleared if migration_pokemon_catalog_set_total.sql hasn't been run, so the weekly refresh keeps working without it.
+let hasSetTotal = true;
 const skippedSets = [];
 
 // A few sets at a time, to be polite to the free API.
@@ -103,6 +106,7 @@ for (let i = 0; i < wanted.length; i += 4) {
   );
   for (const set of details) {
     if (!set) continue;
+    const official = setTotal(set);
     const rows = (set.cards ?? [])
       .filter((c) => c.id && c.name && c.localId != null && (LANG !== "ja" || englishByCard.has(c.id)))
       .map((c) => {
@@ -117,13 +121,29 @@ for (let i = 0; i < wanted.length; i += 4) {
           local_id: String(c.localId),
           image_url: c.image ?? null,
           set_release: toDate(set.releaseDate),
+          // Left out when unknown, so a total the TCGplayer scripts filled in is kept.
+          ...(official !== null && { set_official: official }),
           search: searchText([english ?? c.name, LANG === "ja" ? set.id : set.name, String(c.localId)]),
         };
       });
     total += rows.length;
     if (!dryRun && rows.length > 0) {
       for (let j = 0; j < rows.length; j += 500) {
-        const { error } = await supabase.from("pokemon_catalog_cards").upsert(rows.slice(j, j + 500), { onConflict: "id" });
+        const write = () => {
+          const chunk = rows.slice(j, j + 500).map((row) => {
+            if (hasSetTotal) return row;
+            const rest = { ...row };
+            delete rest.set_official;
+            return rest;
+          });
+          return supabase.from("pokemon_catalog_cards").upsert(chunk, { onConflict: "id" });
+        };
+        let { error } = await write();
+        if (error && hasSetTotal && /set_official/.test(error.message)) {
+          console.warn("\nNo set_official column: run supabase/migration_pokemon_catalog_set_total.sql. Writing without set totals.");
+          hasSetTotal = false;
+          ({ error } = await write());
+        }
         if (error) {
           console.error(`Failed writing ${set.id}: ${error.message}`);
           if (/pokemon_catalog_cards|schema cache|does not exist/i.test(error.message)) {
