@@ -7,10 +7,12 @@ import { requireTrackerAdmin } from "@/lib/tracker/auth";
 import { sellerFranchise } from "@/lib/sellerFranchise";
 import { afterOneSold, listingNote } from "@/lib/tracker/listingStock";
 import { revalidateAdmin } from "@/app/admin/actionHelpers";
-import { queryOnePieceCatalog } from "@/lib/onepieceCatalogQuery";
+import { queryOnePieceCatalog, queryOnePieceNumber } from "@/lib/onepieceCatalogQuery";
 import { normalizeOwnerTag } from "@/lib/tracker/split";
 import { MAX_CARDS } from "@/lib/tracker/groupEntry";
-import { queryCatalog } from "@/lib/pokemonCatalogQuery";
+import { queryCatalog, queryPokemonNumber } from "@/lib/pokemonCatalogQuery";
+import { CARD_CODE } from "@/lib/tracker/cardNumber";
+import { Lang, resolveNumber } from "@/lib/tracker/numberLookup";
 import { CardInsight, summarizeHistory } from "@/lib/tracker/wanted";
 import { refresh, money, text, parse, assertOwned, findOrCreateCustomer } from "./trackerHelpers";
 
@@ -220,6 +222,21 @@ async function takeOneOffListing(db: ReturnType<typeof createAdminClient>, admin
 export async function searchCatalog(query: string): Promise<{ cards: CatalogCard[]; error?: string }> {
   const admin = await requireTrackerAdmin();
   return (await sellerFranchise(admin.id)) === "one-piece" ? queryOnePieceCatalog(query) : queryCatalog(query);
+}
+
+/** The catalog cards each collector number read off a photo can be, in the seller's franchise. Only the numbers are sent, never the photo. */
+export async function lookupCardNumbers(codes: string[], lang: Lang): Promise<{ results: { cards: CatalogCard[]; autoFill: boolean; note: string | null }[]; error?: string }> {
+  const admin = await requireTrackerAdmin();
+  const v = parse(z.object({ codes: z.array(z.string().regex(CARD_CODE)).max(MAX_CARDS), lang: z.enum(["en", "ja"]) }), { codes, lang });
+  const query = (await sellerFranchise(admin.id)) === "one-piece" ? queryOnePieceNumber : queryPokemonNumber;
+  try {
+    const results = [];
+    // A few at a time, so a long list doesn't open hundreds of requests at once.
+    for (let i = 0; i < v.codes.length; i += 8) results.push(...(await Promise.all(v.codes.slice(i, i + 8).map((code) => resolveNumber(v.lang, (l) => query(code, l))))));
+    return { results };
+  } catch {
+    return { results: [], error: "Couldn't look the numbers up in the catalog. Search for the cards by name instead." };
+  }
 }
 
 export async function updateSale(id: string, input: { cardName: string; amount: number; forShipping: boolean; customerName?: string }) {

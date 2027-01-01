@@ -270,10 +270,13 @@ Worth knowing about before treating this as fully production-hardened:
   (sales, customers, payments, shipping, settings, plans, notices) with shared helpers in `trackerHelpers.ts`; the
   admin actions are split the same way in `app/admin/*Actions.ts` and `actionHelpers.ts`. Pure logic (payment
   allocation, matching, ranking) is in `lib/tracker/` and is unit tested.
-- Enter Sales, with a live and a customer name: **Camera** takes or picks a photo; type each card's name (catalog
-  search), price and owner beside it, then **Add N cards** saves them together (up to 100, using the form's for-shipping
-  setting). The photo is not uploaded or stored, cards are not recognised automatically, and no stock is taken off
-  marketplace listings. No database migration needed.
+- Enter Sales, with a live and a customer name: **Camera** takes or picks a photo; the printed collector numbers are
+  read in the browser (tesseract.js, downloaded from jsDelivr on first use) and each one becomes a row with its catalog
+  picture. Choose the language, tap a matching card where there are several, **Tap a missed card** to re-read a spot, or
+  search by name. Price and owner are typed per row, then **Add N cards** saves them together (up to 100, using the
+  form's for-shipping setting). The photo is not uploaded or stored (only the read numbers go to the server) and no
+  stock is taken off marketplace listings. Reading accuracy has not been measured on real phone photos. Matching a
+  Pokémon number to its set needs `migration_pokemon_catalog_set_total.sql` followed by the catalog scripts (see Migrations).
 - The shared card catalog (`pokemon_catalog_cards`) feeds the card pickers in the tracker, the inventory form and
   wanted cards. Fill and refresh it with the scripts in `scripts/` (they read `.env.local`, or the same variables from
   the environment):
@@ -297,7 +300,18 @@ Worth knowing about before treating this as fully production-hardened:
 Run in the Supabase SQL editor, once each, in this order after `schema.sql` (all `migration_live_tracker*.sql` files
 first, in the order they were added). The newest ones, none of which break the app if they have not been run yet:
 
-1. `migration_pokemon_catalog.sql`, then `migration_pokemon_catalog_alerts.sql`
+1. `migration_pokemon_catalog.sql`, then `migration_pokemon_catalog_alerts.sql`, then
+   `migration_pokemon_catalog_set_total.sql` (set totals for reading card numbers off photos). Then fill the
+   totals with these, in this order and one at a time - never two at once, and not while the weekly refresh is running:
+
+   ```
+   node scripts/import-pokemon-catalog.mjs
+   node scripts/import-pokemon-catalog.mjs --lang=ja
+   node scripts/fill-japanese-pictures.mjs
+   node scripts/add-japanese-cards-from-tcgplayer.mjs
+   node scripts/add-japanese-sets-from-tcgplayer.mjs
+   ```
+
 2. `migration_card_catalog_link.sql` (marketplace price in the tracker's card history)
 3. `migration_live_tracker_strict_payments.sql` (the "Strict payments" setting)
 4. `migration_rate_limits.sql` (rate limiting for sign-in, sign-up, password reset, catalog search and uploads)
